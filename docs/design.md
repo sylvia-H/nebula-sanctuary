@@ -130,7 +130,7 @@ index.html
 
 ## 6.3 內容安全政策（CSP）
 
-- 以 `<meta http-equiv="Content-Security-Policy">` 設定：預設只允許自己；腳本只放行 Google 登入元件（`accounts.google.com/gsi/client`）與**內嵌腳本的 SHA-256 雜湊**（不開 `unsafe-inline`）；連線只允許 `www.googleapis.com` 與 `accounts.google.com/gsi/`；`object-src`、`base-uri`、`form-action` 皆為 none；另設 `no-referrer`。
+- 以 `<meta http-equiv="Content-Security-Policy">` 設定：預設只允許自己；腳本只放行 Google 登入元件（`accounts.google.com/gsi/client`）與**內嵌腳本的 SHA-256 雜湊**（不開 `unsafe-inline`）；連線只允許 `www.googleapis.com`、`oauth2.googleapis.com/revoke`（關閉雲端備份時撤銷授權，GIS 的 `oauth2.revoke` 打這個端點）與 `accounts.google.com/gsi/`；`object-src`、`base-uri`、`form-action` 皆為 none；Referrer 設 `strict-origin-when-cross-origin`（只送來源、不送路徑；Google 登入靠來源比對授權的 JavaScript 來源，`no-referrer` 可能讓授權失敗）。
 - **改了內嵌 `<script>` 的任何字元，都要執行 `node scripts/update-csp-hash.mjs`**，否則瀏覽器會拒絕執行腳本、整個 App 失效。`--check` 可只檢查。
 - `.gitattributes` 固定 index.html 為 LF：Windows 的 autocrlf 若改成 CRLF，雜湊會對不上。
 - 樣式仍需 `style-src 'unsafe-inline'`（有內嵌 `<style>` 與以 innerHTML 產生的 `style=` 屬性）。
