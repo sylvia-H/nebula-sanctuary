@@ -137,7 +137,7 @@
 
 ## 技術棧
 
-- **HTML5 / CSS3 / 原生 JavaScript（ES2020）**：單一檔案，零相依、零建置
+- **HTML5 / CSS3 / 原生 JavaScript（ES2020）**：單一檔案，零相依、零建置（唯一的例外見下方「修改 index.html 的內嵌腳本」）
 - **Canvas 2D**：星空、銀河、光暈、粒子與光球動畫（預先繪製的 radial-gradient 精靈圖，搭配 `lighter` 混合模式）
 - **CSS `backdrop-filter` 與 `box-shadow` 動畫**：燈罩玻璃輸入框與各種玻璃面板
 - **天文計算（自行實作）**：儒略日、恆星時、地平座標轉赤道座標、銀河座標轉赤道座標、球面角距離
@@ -146,5 +146,9 @@
 - **系統字型**：Noto Serif／Sans TC、Songti、PingFang、微軟正黑體，離線可用
 - **Google Identity Services 與 Drive API（選用，預設關閉）**：預留給「備份到自己的 Google 雲端硬碟」，不需要後端；在面板內手動開啟
 - **驗證**：Playwright（headless Chromium）
+
+### 修改 index.html 的內嵌腳本
+
+頁面以 CSP 的 SHA-256 雜湊放行內嵌 `<script>`。改了腳本的任何一個字元，都要執行 `node scripts/update-csp-hash.mjs` 重算雜湊，否則瀏覽器會拒絕執行腳本，整個 App 沒有反應。建議每個 clone 執行一次 `git config core.hooksPath .githooks`，提交前會自動檢查雜湊。
 
 更完整的設計說明、資料模型與決策紀錄見 [docs/design.md](docs/design.md)。

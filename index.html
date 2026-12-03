@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-IAAN/E287A72PkQn2NVzJPvfCxe7MT0mmGWkJ+Xsfts=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
 <title>靜謐星河 · Nebula Sanctuary</title>
@@ -10,6 +13,7 @@
   --ink:#e9ecff; --dim:rgba(220,226,255,.68); --faint:rgba(220,226,255,.46);
   --low:#a9b4ff; --light:#ffd98a;
   --serif:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU","Georgia",serif;
+  --bar:56px;
   --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -21,17 +25,31 @@ body{
 }
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 
-/* 標題與面板按鈕 */
-.brand{position:fixed;top:max(18px,env(safe-area-inset-top));left:22px;font-family:var(--serif);font-size:12px;letter-spacing:.42em;color:var(--faint);pointer-events:none;user-select:none}
-#open{position:fixed;top:max(10px,env(safe-area-inset-top));right:14px;height:38px;padding:0 16px 0 13px;display:flex;align-items:center;gap:7px;
-  border:1px solid rgba(169,180,255,.32);background:rgba(18,24,60,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+/* 頂端霧面玻璃橫幅：品牌名（可點開故事）與星圖按鈕 */
+#bar{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(176,188,255,.15),rgba(60,72,150,.11) 55%,rgba(22,28,70,.16));
+  backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45);
+  border-bottom:1px solid rgba(196,206,255,.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 10px 32px rgba(3,4,12,.32)}
+#bar::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(235,240,255,.38) 30%,rgba(235,240,255,.38) 70%,transparent);pointer-events:none}
+#brand{display:flex;align-items:center;gap:.9em;height:40px;white-space:nowrap;flex-shrink:0;padding:0 10px;margin-left:2px;background:none;border:0;border-radius:999px;cursor:pointer;
+  font-family:var(--serif);font-size:12px;letter-spacing:.42em;color:var(--dim);transition:color .4s,background .4s;user-select:none}
+#brand i{font-style:normal;letter-spacing:0;font-size:11px;color:var(--light);opacity:.75;animation:twinkle 3.6s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
+#brand:hover,#brand:focus-visible{color:var(--ink);background:rgba(190,200,255,.1)}
+#brand:focus-visible,#open:focus-visible,.close:focus-visible{outline:1.5px solid rgba(207,214,255,.7);outline-offset:2px}
+#open{position:relative;height:38px;padding:0 16px 0 13px;display:flex;align-items:center;gap:7px;
+  border:1px solid rgba(169,180,255,.32);background:rgba(18,24,60,.3);
   color:var(--ink);font:inherit;font-size:13px;letter-spacing:.16em;cursor:pointer;border-radius:999px;transition:.4s;box-shadow:0 0 16px rgba(150,165,255,.12)}
 #open span{font-size:16px;color:#cfd6ff;text-shadow:0 0 10px rgba(160,175,255,.8)}
 #open:hover{border-color:rgba(190,200,255,.6);background:rgba(30,38,90,.5)}
 #open.pulse{animation:openPulse 4.5s ease-in-out infinite}
 @keyframes openPulse{0%,100%{box-shadow:0 0 10px rgba(150,165,255,.1)}50%{box-shadow:0 0 26px rgba(150,165,255,.42);border-color:rgba(190,200,255,.6)}}
 #open.needs::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--light);box-shadow:0 0 8px var(--light)}
-#tip{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 46px);right:16px;padding:8px 14px;border-radius:14px;font-size:12px;letter-spacing:.1em;color:var(--ink);
+@media (max-width:400px){#brand{font-size:11px;letter-spacing:.28em;padding:0 6px}}
+@media (max-width:340px){#brand{letter-spacing:.14em;gap:.5em;padding:0 4px}#open{padding:0 12px 0 10px;letter-spacing:.08em}}
+#tip{position:fixed;top:calc(var(--bar) + env(safe-area-inset-top) + 8px);right:16px;padding:8px 14px;border-radius:14px;font-size:12px;letter-spacing:.1em;color:var(--ink);
   background:rgba(18,24,60,.7);border:1px solid rgba(169,180,255,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transform:translateY(-4px);transition:.8s;pointer-events:none}
 #tip.show{opacity:1;transform:none}
 .cloudbox{font-size:12.5px;line-height:1.8;color:var(--dim)}
@@ -47,7 +65,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hint.gone{opacity:0}
 
 /* 暖心訊息 */
-#msg{position:fixed;left:50%;top:15%;transform:translate(-50%,10px);width:min(86vw,520px);text-align:center;padding:26px 28px 22px;border-radius:22px;
+#msg{position:fixed;left:50%;top:max(15%, calc(var(--bar) + env(safe-area-inset-top) + 12px));transform:translate(-50%,10px);width:min(86vw,520px);text-align:center;padding:26px 28px 22px;border-radius:22px;
   background:radial-gradient(120% 140% at 50% 0%,rgba(255,217,138,.16),rgba(255,217,138,.04) 60%,rgba(10,12,30,.35));
   border:1px solid rgba(255,217,138,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 0 60px rgba(255,200,110,.14), inset 0 0 30px rgba(255,217,138,.05);
@@ -95,7 +113,28 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #panel.show .card{transform:none}
 .card h2{margin:0 0 4px;font-family:var(--serif);font-weight:500;font-size:20px;letter-spacing:.3em}
 .card .sub{font-size:12px;color:var(--dim);letter-spacing:.05em;margin-bottom:20px;line-height:1.7}
-.close{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:22px;width:40px;height:40px;cursor:pointer}
+.close{border-radius:50%;position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:22px;width:40px;height:40px;cursor:pointer}
+/* 引路人的故事：浮在霧面橫幅下方的玻璃面板 */
+#story{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:flex-start;
+  padding:calc(var(--bar) + env(safe-area-inset-top) + 10px) 14px 14px;background:rgba(3,4,12,.3);
+  opacity:0;pointer-events:none;transition:opacity .5s ease}
+#story.show{opacity:1;pointer-events:auto}
+#story .card{position:relative;width:min(100%,440px);max-height:calc(100vh - var(--bar) - env(safe-area-inset-top) - 28px);max-height:calc(100dvh - var(--bar) - env(safe-area-inset-top) - 28px);overflow:hidden;display:flex;flex-direction:column;
+  border-radius:24px;transform:translateY(-10px) scale(.98);transform-origin:top left;transition:transform .6s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(160deg,rgba(52,64,140,.44),rgba(14,18,48,.56));
+  backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);
+  border:1px solid rgba(196,206,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(2,3,10,.5)}
+#story.show .card{transform:none}
+/* 捲動放在內層 .scroll，× 留在不捲動的外層卡片右上角，讀到結尾也看得到 */
+#story .scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:26px 24px 22px;outline:none;border-radius:inherit}
+#story .scroll:focus-visible{box-shadow:inset 0 0 0 1.5px rgba(207,214,255,.55)}
+#story .close{z-index:1;background:rgba(20,26,66,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#story .tale,#story li{font-family:var(--serif);font-size:14.5px;line-height:1.95;color:#dfe4ff;margin:0}
+#story ul{margin:0;padding:0 0 0 1.2em}
+#story li{margin:2px 0}
+#story li::marker{color:var(--light)}
+#story b{font-weight:600;color:#fff3d6}
+#story .coda{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);font-family:var(--serif);font-size:14px;line-height:1.95;color:#fff3d6;text-align:center;letter-spacing:.06em}
 .sec{margin:20px 0 6px;font-size:11.5px;letter-spacing:.34em;color:var(--faint)}
 .insight{font-family:var(--serif);font-size:15px;line-height:1.9;color:#dfe4ff;padding:12px 16px;border-left:2px solid rgba(169,180,255,.5);background:rgba(169,180,255,.06);border-radius:0 12px 12px 0}
 .nums{display:flex;gap:12px}
@@ -134,20 +173,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .loc{font-size:11.5px;color:var(--faint);margin-top:12px;letter-spacing:.04em;line-height:1.7}
 /* 捲軸：極細、透明軌道，滑桿是一抹淡淡的星光 */
 /* 新版 Chromium 一旦設了標準的 scrollbar-width/color，就會忽略 ::-webkit-scrollbar；所以標準屬性只留給 Firefox */
-@supports not selector(::-webkit-scrollbar){#panel .card,.list{scrollbar-width:thin;scrollbar-color:rgba(169,180,255,.28) transparent}}
-#panel .card::-webkit-scrollbar,.list::-webkit-scrollbar{width:6px;height:6px}
-#panel .card::-webkit-scrollbar-button,.list::-webkit-scrollbar-button{display:none;width:0;height:0}
-#panel .card::-webkit-scrollbar-track,.list::-webkit-scrollbar-track{background:transparent;margin:22px 0}
-#panel .card::-webkit-scrollbar-thumb,.list::-webkit-scrollbar-thumb{background:rgba(169,180,255,.24);border-radius:999px;border:1px solid transparent;background-clip:padding-box;transition:background .3s}
-#panel .card::-webkit-scrollbar-thumb:hover,.list::-webkit-scrollbar-thumb:hover{background:rgba(200,208,255,.5);background-clip:padding-box}
-#panel .card::-webkit-scrollbar-corner,.list::-webkit-scrollbar-corner{background:transparent}
-@media (prefers-reduced-motion:reduce){#hint .big,#light,#open.pulse{animation:none}}
+@supports not selector(::-webkit-scrollbar){#panel .card,#story .scroll,.list{scrollbar-width:thin;scrollbar-color:rgba(169,180,255,.28) transparent}}
+#panel .card::-webkit-scrollbar,#story .scroll::-webkit-scrollbar,.list::-webkit-scrollbar{width:6px;height:6px}
+#panel .card::-webkit-scrollbar-button,#story .scroll::-webkit-scrollbar-button,.list::-webkit-scrollbar-button{display:none;width:0;height:0}
+#panel .card::-webkit-scrollbar-track,#story .scroll::-webkit-scrollbar-track,.list::-webkit-scrollbar-track{background:transparent;margin:22px 0}
+#panel .card::-webkit-scrollbar-thumb,#story .scroll::-webkit-scrollbar-thumb,.list::-webkit-scrollbar-thumb{background:rgba(169,180,255,.24);border-radius:999px;border:1px solid transparent;background-clip:padding-box;transition:background .3s}
+#panel .card::-webkit-scrollbar-thumb:hover,#story .scroll::-webkit-scrollbar-thumb:hover,.list::-webkit-scrollbar-thumb:hover{background:rgba(200,208,255,.5);background-clip:padding-box}
+#panel .card::-webkit-scrollbar-corner,#story .scroll::-webkit-scrollbar-corner,.list::-webkit-scrollbar-corner{background:transparent}
+@media (prefers-reduced-motion:reduce){#hint .big,#light,#open.pulse,#brand i{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="sky"></canvas>
-<div class="brand">NEBULA · SANCTUARY</div>
-<button id="open" aria-label="開啟星圖紀錄"><span>✧</span>星圖</button>
+<header id="bar">
+  <button id="brand" type="button" aria-label="NEBULA SANCTUARY：認識靜謐星河，引路人的故事" aria-haspopup="dialog">NEBULA · SANCTUARY <i>✦</i></button>
+  <button id="open" type="button" aria-label="開啟星圖紀錄"><span>✧</span>星圖</button>
+</header>
 <div id="tip">回看你的星圖 ↑</div>
 
 <div id="hint"><div class="big">輕觸星空</div><div class="sub">把此刻的低潮，交給宇宙</div></div>
@@ -159,12 +200,56 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <button id="send" type="submit" aria-label="送出光">✦</button>
 </form>
 
-<div id="panel" aria-hidden="true">
+<div id="panel" aria-hidden="true" inert>
   <div class="card" style="position:relative">
     <button class="close" id="close" aria-label="關閉">×</button>
     <h2>星 圖 紀 錄</h2>
     <div class="sub">每一顆星都是一個當下。看看低潮常在何時降臨、落進宇宙的哪個角落。</div>
     <div id="pbody"></div>
+  </div>
+</div>
+<div id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" aria-hidden="true" inert>
+  <div class="card">
+    <button class="close" id="storyClose" type="button" aria-label="關閉">×</button>
+    <div class="scroll" role="region" tabindex="0" aria-label="故事內文">
+    <h2 id="storyTitle">靜 謐 星 河</h2>
+    <div class="sub">我是這片星河的引路人。不趕時間，先陪你走一小段。</div>
+
+    <div class="sec">這 裡 是 哪 裡</div>
+    <p class="tale">這是一座小小的宇宙，沒有人在看，也沒有人打分數。你不必說明自己為什麼低落，也不必急著好起來。這裡只負責兩件事：把你放不下的，輕輕收進星空；把你曾經撐住自己的光，好好替你存著。你留下的每一顆星，都會落在「正北」的那片天空，北極星就在中央，替你守著。</p>
+
+    <div class="sec">當 低 潮 來 了</div>
+    <p class="tale">隨手輕觸星空的任何一處。一顆暗沉的球會浮起來，把周圍的光吸進去，再緩緩飛向正北的星空，化成一顆<b>藍紫色的星</b>。不評價、不分析、不挽留。收錯了也沒關係，星落下後的幾秒內，可以按「撤銷」。</p>
+
+    <div class="sec">當 有 光 的 時 候</div>
+    <p class="tale">心情好，或讀到一句讓你穩得住的話，就寫在底部那盞燈裡（最多 280 字）。送出之後，金色的光球會升起，在某處化成一顆帶四芒的<b>金色星</b>。那一句話，是你寫給日後某個低潮裡的自己。</p>
+
+    <div class="sec">為 什 麼 是「正 北」</div>
+    <p class="tale">正北，是旅人的指北針，也是人生的方向感：低潮再深，也還有一顆不動的星。每一顆星都會落在你「抬頭望向正北」時看見的那片天空，位置由你當下的時間與所在地算出來（需要時會請你允許定位，沒有定位就以台北為準）。所以星座裡同時記著「幾點」與「哪個季節」。在台灣，深夜的低潮多半靠近北極星，像迷路的人，最後都會望向那顆不動的星。</p>
+
+    <div class="sec">光 與 低 潮 相 遇</div>
+    <p class="tale">當新的低潮落進某個星座，而你曾在那裡存過光，那句話會輕輕浮現：「你曾在這片星域，留下一道光」。不是每一次都會。沒有對應的光時，星空只是靜靜收下。稀少，才有意義。</p>
+
+    <div class="sec">星 圖</div>
+    <p class="tale">右上角的「星圖」記著你的足跡：低潮常在幾點、星期幾來訪，被收進哪些星域，還有一條可以逐筆刪除的時間軸。你也可以在那裡匯出、匯入備份。</p>
+
+    <div class="sec">你 的 資 料</div>
+    <p class="tale">預設只存在這台裝置的瀏覽器裡，沒有帳號，也沒有伺服器在看。想換手機也不怕，可以在星圖面板選用 Google 雲端硬碟備份：它只會在你自己的雲端裡建一個「靜謐星河」資料夾，App 碰不到你其他的檔案。</p>
+
+    <div class="sec">藏 在 角 落 的 小 心 思</div>
+    <ul>
+      <li>星空繞著北極星緩緩旋轉，朝向對得上此刻的真實時間（為了讓你看得出它在動，轉得比真實快約 20 倍）。</li>
+      <li>銀河帶依真實的銀河座標畫成，還藏著仙女座大星系、北美洲星雲等十幾處星雲星系的微光。</li>
+      <li>你望向正北的仰角會隨一天的時刻起伏：凌晨最低、午後最高，像太陽畫過一道弧。</li>
+      <li>低潮是被「吸進去」的暗球，光是「升起來」的金球，它們飛行的弧線也往相反的方向彎。</li>
+      <li>底部的輸入框是一盞燈罩：你一開始打字，字會發光，光暈也跟著亮起來。</li>
+      <li>有紀錄的星座，名字會比其他星座亮一點點。</li>
+      <li>「星圖」按鈕第一次會像呼吸一樣發光；開了雲端備份後，還沒同步或需要重新連線時，右上角會亮起一點金色。</li>
+      <li>如果你的裝置開了「減少動態效果」，星空會幾乎靜止，只留下安靜。</li>
+    </ul>
+
+    <div class="coda">星河陪著你，但有些重量，也值得讓身邊真實的人一起分擔。<br>願你在這裡，慢慢亮起來。</div>
+    </div>
   </div>
 </div>
 <input type="file" id="file" accept="application/json" hidden>
@@ -290,7 +375,7 @@ const place = r => r.con + (r.dso ? '・' + r.dso : '');
 
 /* ───────────── 畫布 ───────────── */
 const cv = $('#sky'), ctx = cv.getContext('2d');
-let W, H, dpr, cx, cy, pxd;
+let W, H, dpr, cx, cy, pxd, topY = 72;   // topY：橫幅下緣再留 16px（含瀏海的 safe-area），星星與標籤不進到橫幅底下
 let bgStars = [], dust = [], glows = [];
 const sprites = {};
 function sprite(name, rgb) {
@@ -327,6 +412,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx = W / 2; cy = H * 0.46; pxd = 0.5 * Math.min(W, H) / 38;
+  topY = document.getElementById('bar').getBoundingClientRect().bottom + 16;
 }
 addEventListener('resize', resize); resize(); genSky();
 
@@ -340,7 +426,9 @@ function proj(ra, dec) {
 }
 function keepIn(p, m = 36) {  // 讓星星留在可視範圍內
   const dx = p.x - cx, dy = p.y - cy;
-  const kx = Math.abs(dx) > 1 ? (W / 2 - m) / Math.abs(dx) : 1, ky = Math.abs(dy) > 1 ? Math.min(cy - m, H - cy - m - 70) / Math.abs(dy) : 1;
+  // 上下各用自己的邊界：上緣以橫幅為界，下緣留給輸入框；視窗極矮時夾到 0，避免 k 變負而把星鏡射到另一側
+  const lim = Math.max(0, dy < 0 ? cy - topY : H - cy - m - 70);
+  const kx = Math.abs(dx) > 1 ? Math.max(0, W / 2 - m) / Math.abs(dx) : 1, ky = Math.abs(dy) > 1 ? lim / Math.abs(dy) : 1;
   const k = Math.min(1, kx, ky); return k < 1 ? { x: cx + dx * k, y: cy + dy * k } : p;
 }
 const starPos = r => keepIn(proj(r.ra, r.dec));
@@ -422,14 +510,14 @@ function frame(ts) {
   for (const c of CON) {
     if (c.dec < 18) continue;
     const p = proj(c.ra, c.dec);
-    if (p.x < 30 || p.x > W - 30 || p.y < 30 || p.y > H - 90) continue;
+    if (p.x < 30 || p.x > W - 30 || p.y < topY || p.y > H - 90) continue;
     const n = has.get(c.n);
     ctx.globalAlpha = n ? .55 : .16; ctx.fillStyle = n ? '#dfe4ff' : '#aab4e8';
     ctx.fillText(c.n, p.x, p.y + 4);
   }
   for (const d of DSO) {
     if (d.dec < 15) continue; const p = proj(d.ra, d.dec);
-    if (p.x < 30 || p.x > W - 30 || p.y < 30 || p.y > H - 90) continue;
+    if (p.x < 30 || p.x > W - 30 || p.y < topY || p.y > H - 90) continue;
     ctx.globalAlpha = .2; ctx.fillStyle = '#d6c8ff'; ctx.font = 'italic 10px "Noto Serif TC",serif'; ctx.fillText(d.n, p.x, p.y + Math.max(16, d.size * pxd * 1.6));
   }
 
@@ -563,7 +651,7 @@ function findLight(low) {
 let lastTap = 0;
 cv.addEventListener('pointerdown', e => {
   if (document.activeElement === ta) { ta.blur(); return; }
-  if (panel.classList.contains('show')) return;
+  if (panel.classList.contains('show') || story.classList.contains('show')) return;
   const n = performance.now(); if (n - lastTap < 700) return; lastTap = n;
   hideHint(); msg.classList.remove('show');
   const x = e.clientX, y = e.clientY;
@@ -763,11 +851,39 @@ $('#file').onchange = e => {
     arr.filter(r => r && r.id && !ids.has(r.id) && (r.type === 'low' || r.type === 'light') && isFinite(r.ra) && isFinite(r.dec)).forEach(r => { delete tomb[r.id]; records.push(r); shown.add(r.id); });
     save(); renderPanel(); }).catch(() => showToast('匯入失敗：檔案格式不正確', 3000)).finally(() => { e.target.value = ''; });
 };
-const openPanel = () => { if (!seenPanel) { seenPanel = true; try { localStorage.setItem(SEEN_KEY, '1'); } catch {} openBtn.classList.remove('pulse'); tipEl.classList.remove('show'); } renderPanel(); panel.classList.add('show'); panel.setAttribute('aria-hidden', 'false'); };
-const closePanel = () => { panel.classList.remove('show'); panel.setAttribute('aria-hidden', 'true'); };
+const story = $('#story'), storyClose = $('#storyClose'), brand = $('#brand');
+// 隱藏中的面板一律 inert：裡面的 ×、時間軸的 ✕ 刪除鈕不能被 Tab 走到、也不能被 Enter 觸發
+const openPanel = () => { if (story.classList.contains('show') || panel.classList.contains('show')) return; if (!seenPanel) { seenPanel = true; try { localStorage.setItem(SEEN_KEY, '1'); } catch {} openBtn.classList.remove('pulse'); tipEl.classList.remove('show'); } renderPanel(); panel.inert = false; panel.classList.add('show'); panel.setAttribute('aria-hidden', 'false'); };
+const closePanel = () => { if (!panel.classList.contains('show')) return; panel.classList.remove('show'); panel.setAttribute('aria-hidden', 'true'); panel.inert = true; openBtn.focus({ preventScroll: true }); };
 $('#open').onclick = openPanel; $('#close').onclick = closePanel;
-panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+// 故事面板是 aria-modal：開著時背景（橫幅、輸入框、撤銷小條）設 inert，焦點不會漏到背後
+const storyBg = ['#bar', '#light', '#toast'].map(s => $(s));
+const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; storyBg.forEach(el => { el.inert = true; }); story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); const sc = story.querySelector('.scroll'); sc.scrollTop = 0; sc.focus({ preventScroll: true }); };   // 焦點放在可捲動的內文：開啟後方向鍵、PageDown 直接能捲
+const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); story.inert = true; storyBg.forEach(el => { el.inert = false; }); brand.focus({ preventScroll: true }); };
+brand.onclick = openStory; storyClose.onclick = closeStory;
+// 點背景關閉：等到 click 才關，且按下與放開都在背景上。若在 pointerdown 就關，
+// 觸控裝置之後合成的 click 會穿透到底下的品牌名或「星圖」按鈕，馬上又開出面板。
+// 從背景按下、拖到卡片上放開時，click 會派發到共同祖先（背景本身），所以放開的位置也要記下來。
+const closeOnBackdrop = (el, close) => {
+  let down = false, up = false;
+  el.addEventListener('pointerdown', e => { down = e.target === el; up = false; });
+  el.addEventListener('pointerup', e => { up = e.target === el; });
+  el.addEventListener('click', e => { if (down && up && e.target === el) close(); down = up = false; });
+};
+closeOnBackdrop(story, closeStory);
+// 故事面板開著時，Tab 只在面板內循環（aria-modal 的承諾）。掛在 document 層：
+// 焦點有時會落到 body（例如在背景按下、拖到卡片上才放開；點內文則會聚焦可捲動的 .scroll），
+// 這時 keydown 不經過 #story，也要把焦點拉回面板。
+addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !story.classList.contains('show')) return;
+  const f = [...story.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')]; if (!f.length) return;
+  const first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if (!story.contains(a)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+});
+closeOnBackdrop(panel, closePanel);
+addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); closeStory(); } });
 })();
 </script>
 </body>
