@@ -144,7 +144,7 @@
 - **88 星座中心點與 17 個著名星系／星雲資料**：內嵌於程式
 - **Web 標準 API**：`localStorage`（資料儲存）、`Geolocation`（取得位置）、`Blob` 與 `File`（匯出入備份）、`prefers-reduced-motion`（尊重減少動態效果設定）
 - **系統字型**：Noto Serif／Sans TC、Songti、PingFang、微軟正黑體，離線可用
-- **Google Identity Services 與 Drive API（選用，預設關閉）**：預留給「備份到自己的 Google 雲端硬碟」，不需要後端；填入用戶端 ID 後才會在面板出現
+- **Google Identity Services 與 Drive API（選用，預設關閉）**：預留給「備份到自己的 Google 雲端硬碟」，不需要後端；在面板內手動開啟
 - **驗證**：Playwright（headless Chromium）
 
 更完整的設計說明、資料模型與決策紀錄見 [docs/design.md](docs/design.md)。

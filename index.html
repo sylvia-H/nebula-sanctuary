@@ -598,7 +598,7 @@ $('#light').addEventListener('submit', e => {
 /* ───────────── 雲端備份（Google 雲端硬碟，選用）─────────────
    預設為訪客：資料只在本機。填入 Google OAuth 用戶端 ID 後，面板才會出現「開啟雲端備份」。
    權限僅 drive.file：只能存取本 App 自己建立的「靜謐星河」資料夾與其中的檔案。 */
-const CLOUD_CLIENT_ID = '';
+const CLOUD_CLIENT_ID = '499437474519-19kndrv9o7kb785mja2hodpaptrour76.apps.googleusercontent.com';
 const CLOUD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const CLOUD_FOLDER = '靜謐星河', CLOUD_FILE = 'records.json';
 let cloud = { enabled: false, folderId: null, fileId: null, last: 0, dirty: false };
