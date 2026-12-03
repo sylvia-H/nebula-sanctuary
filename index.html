@@ -132,6 +132,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .tools button{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--dim);font:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer;transition:.3s}
 .tools button:hover{color:var(--ink);border-color:rgba(160,175,255,.4)}
 .loc{font-size:11.5px;color:var(--faint);margin-top:12px;letter-spacing:.04em;line-height:1.7}
+/* 捲軸：極細、透明軌道，滑桿是一抹淡淡的星光 */
+/* 新版 Chromium 一旦設了標準的 scrollbar-width/color，就會忽略 ::-webkit-scrollbar；所以標準屬性只留給 Firefox */
+@supports not selector(::-webkit-scrollbar){#panel .card,.list{scrollbar-width:thin;scrollbar-color:rgba(169,180,255,.28) transparent}}
+#panel .card::-webkit-scrollbar,.list::-webkit-scrollbar{width:6px;height:6px}
+#panel .card::-webkit-scrollbar-button,.list::-webkit-scrollbar-button{display:none;width:0;height:0}
+#panel .card::-webkit-scrollbar-track,.list::-webkit-scrollbar-track{background:transparent;margin:22px 0}
+#panel .card::-webkit-scrollbar-thumb,.list::-webkit-scrollbar-thumb{background:rgba(169,180,255,.24);border-radius:999px;border:1px solid transparent;background-clip:padding-box;transition:background .3s}
+#panel .card::-webkit-scrollbar-thumb:hover,.list::-webkit-scrollbar-thumb:hover{background:rgba(200,208,255,.5);background-clip:padding-box}
+#panel .card::-webkit-scrollbar-corner,.list::-webkit-scrollbar-corner{background:transparent}
 @media (prefers-reduced-motion:reduce){#hint .big,#light,#open.pulse{animation:none}}
 </style>
 </head>
