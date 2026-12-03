@@ -23,8 +23,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 
 /* 標題與面板按鈕 */
 .brand{position:fixed;top:max(18px,env(safe-area-inset-top));left:22px;font-family:var(--serif);font-size:12px;letter-spacing:.42em;color:var(--faint);pointer-events:none;user-select:none}
-#open{position:fixed;top:max(10px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:19px;cursor:pointer;border-radius:50%;transition:.4s}
-#open:hover{color:var(--ink);background:rgba(255,255,255,.05);text-shadow:0 0 14px #9fb0ff}
+#open{position:fixed;top:max(10px,env(safe-area-inset-top));right:14px;height:38px;padding:0 16px 0 13px;display:flex;align-items:center;gap:7px;
+  border:1px solid rgba(169,180,255,.32);background:rgba(18,24,60,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  color:var(--ink);font:inherit;font-size:13px;letter-spacing:.16em;cursor:pointer;border-radius:999px;transition:.4s;box-shadow:0 0 16px rgba(150,165,255,.12)}
+#open span{font-size:16px;color:#cfd6ff;text-shadow:0 0 10px rgba(160,175,255,.8)}
+#open:hover{border-color:rgba(190,200,255,.6);background:rgba(30,38,90,.5)}
+#open.pulse{animation:openPulse 4.5s ease-in-out infinite}
+@keyframes openPulse{0%,100%{box-shadow:0 0 10px rgba(150,165,255,.1)}50%{box-shadow:0 0 26px rgba(150,165,255,.42);border-color:rgba(190,200,255,.6)}}
+#open.needs::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--light);box-shadow:0 0 8px var(--light)}
+#tip{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 46px);right:16px;padding:8px 14px;border-radius:14px;font-size:12px;letter-spacing:.1em;color:var(--ink);
+  background:rgba(18,24,60,.7);border:1px solid rgba(169,180,255,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transform:translateY(-4px);transition:.8s;pointer-events:none}
+#tip.show{opacity:1;transform:none}
+.cloudbox{font-size:12.5px;line-height:1.8;color:var(--dim)}
+.cloudbox .st{color:var(--ink);margin-bottom:4px}
+.cloudbox .err{color:#ffb3c0}
+.cloudbox .tools{margin-top:8px;padding-top:0;border-top:0}
 
 /* 起始提示 */
 #hint{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;transition:opacity 1.6s ease;font-family:var(--serif)}
@@ -119,13 +132,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .tools button{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--dim);font:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer;transition:.3s}
 .tools button:hover{color:var(--ink);border-color:rgba(160,175,255,.4)}
 .loc{font-size:11.5px;color:var(--faint);margin-top:12px;letter-spacing:.04em;line-height:1.7}
-@media (prefers-reduced-motion:reduce){#hint .big,#light{animation:none}}
+@media (prefers-reduced-motion:reduce){#hint .big,#light,#open.pulse{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="sky"></canvas>
 <div class="brand">NEBULA · SANCTUARY</div>
-<button id="open" aria-label="星圖紀錄">✧</button>
+<button id="open" aria-label="開啟星圖紀錄"><span>✧</span>星圖</button>
+<div id="tip">回看你的星圖 ↑</div>
 
 <div id="hint"><div class="big">輕觸星空</div><div class="sub">把此刻的低潮，交給宇宙</div></div>
 <div id="msg" role="status"></div>
@@ -214,7 +228,16 @@ const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v)
 /* ───────────── 資料 ───────────── */
 let records = [];
 try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { records = []; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(records)); } catch {} };
+const DEL_KEY = 'nebula-sanctuary-del', CLOUD_KEY = 'nebula-sanctuary-cloud', SEEN_KEY = 'nebula-sanctuary-seen-panel';
+let tomb = {};                                        // 已刪除紀錄的標記（雲端同步時用來避免已刪的紀錄復活）
+try { tomb = JSON.parse(localStorage.getItem(DEL_KEY) || '{}'); } catch { tomb = {}; }
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(records)); localStorage.setItem(DEL_KEY, JSON.stringify(tomb)); } catch {} };
+let persistAsked = false;
+const save = () => {
+  saveLocal(); cloudTouch();
+  if (!persistAsked) { persistAsked = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {} } // 請瀏覽器勿清除本機資料
+};
+function removeRecord(id) { records = records.filter(r => r.id !== id); shown.delete(id); tomb[id] = Date.now(); save(); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 let loc = null;
@@ -488,6 +511,11 @@ requestAnimationFrame(frame);
 /* ───────────── 介面小工具 ───────────── */
 const hint = $('#hint'), msg = $('#msg'), toast = $('#toast'), ta = $('#ta'), send = $('#send');
 function hideHint() { hint.classList.add('gone'); }
+const openBtn = $('#open'), tipEl = $('#tip');
+let seenPanel = false; try { seenPanel = !!localStorage.getItem(SEEN_KEY); } catch {}
+if (!seenPanel) openBtn.classList.add('pulse');
+let tipShown = false;
+function maybeTip() { if (seenPanel || tipShown) return; tipShown = true; setTimeout(() => { tipEl.classList.add('show'); setTimeout(() => tipEl.classList.remove('show'), 7000); }, 1200); }
 if (records.length) {
   hint.querySelector('.big').textContent = '星河仍在';
   hint.querySelector('.sub').textContent = `已收下 ${records.filter(r => r.type === 'low').length} 顆低潮・${records.filter(r => r.type === 'light').length} 道光`;
@@ -536,8 +564,9 @@ cv.addEventListener('pointerdown', e => {
     const rec = makeRecord('low', null, l);
     records.push(rec); save();
     launch(orb, rec, () => {
+      maybeTip();
       showToast(`低潮化為星光，落在 <b>${place(rec)}</b>`, 6500, () => {
-        records = records.filter(r => r.id !== rec.id); shown.delete(rec.id); save();
+        removeRecord(rec.id);
       });
       const hit = findLight(rec);
       if (hit) {
@@ -561,9 +590,116 @@ $('#light').addEventListener('submit', e => {
   ensureLoc().then(l => {
     const rec = makeRecord('light', text, l);
     records.push(rec); save();
-    launch(orb, rec, () => showToast(`這道光寄存在 <b>${place(rec)}</b>`, 5000));
+    launch(orb, rec, () => { maybeTip(); showToast(`這道光寄存在 <b>${place(rec)}</b>`, 5000); });
   });
 });
+
+
+/* ───────────── 雲端備份（Google 雲端硬碟，選用）─────────────
+   預設為訪客：資料只在本機。填入 Google OAuth 用戶端 ID 後，面板才會出現「開啟雲端備份」。
+   權限僅 drive.file：只能存取本 App 自己建立的「靜謐星河」資料夾與其中的檔案。 */
+const CLOUD_CLIENT_ID = '';
+const CLOUD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const CLOUD_FOLDER = '靜謐星河', CLOUD_FILE = 'records.json';
+let cloud = { enabled: false, folderId: null, fileId: null, last: 0, dirty: false };
+try { Object.assign(cloud, JSON.parse(localStorage.getItem(CLOUD_KEY) || '{}')); } catch {}
+const saveCloud = () => { try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); } catch {} };
+let gToken = null, gTokenExp = 0, tokenClient = null, pendingAuth = null, syncing = false, syncTimer = null, cloudErr = '', cloudVer = 0;
+const tokenOK = () => !!gToken && Date.now() < gTokenExp - 60000;
+
+function loadGsi() {
+  return new Promise((res, rej) => {
+    if (window.google && google.accounts && google.accounts.oauth2) return res();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = res; s.onerror = () => rej(new Error('無法載入 Google 登入元件，請確認網路'));
+    document.head.appendChild(s);
+  });
+}
+function getToken(interactive) {
+  if (tokenOK()) return Promise.resolve(gToken);
+  if (!interactive) return Promise.reject(new Error('need-auth'));
+  return loadGsi().then(() => new Promise((res, rej) => {
+    if (!tokenClient) tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLOUD_CLIENT_ID, scope: CLOUD_SCOPE,
+      callback: r => { const p = pendingAuth; pendingAuth = null; if (!p) return; if (r.error) p.rej(new Error(r.error)); else { gToken = r.access_token; gTokenExp = Date.now() + (r.expires_in || 3600) * 1000; p.res(gToken); } },
+      error_callback: e => { const p = pendingAuth; pendingAuth = null; if (p) p.rej(new Error(e && e.type === 'popup_closed' ? '已取消授權' : '授權失敗')); },
+    });
+    pendingAuth = { res, rej };
+    tokenClient.requestAccessToken({ prompt: cloud.enabled ? '' : 'consent' });
+  }));
+}
+async function gfetch(url, opt = {}) {
+  const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + gToken, ...(opt.headers || {}) } });
+  if (r.status === 401) { gToken = null; throw new Error('need-auth'); }
+  if (!r.ok) throw new Error('Drive ' + r.status);
+  return r;
+}
+const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+async function findOrCreate(name, mime, parent) {
+  const q = `name='${name}' and mimeType${mime === 'folder' ? '=' : '!='}'application/vnd.google-apps.folder' and trashed=false` + (parent ? ` and '${parent}' in parents` : '');
+  const j = await (await gfetch(`${DRIVE}?q=${encodeURIComponent(q)}&fields=files(id)&spaces=drive`)).json();
+  if (j.files && j.files[0]) return j.files[0].id;
+  const meta = mime === 'folder' ? { name, mimeType: 'application/vnd.google-apps.folder' } : { name, mimeType: 'application/json', parents: [parent] };
+  return (await (await gfetch(DRIVE + '?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) })).json()).id;
+}
+async function ensureFile() {
+  if (cloud.fileId) return;
+  const folderId = await findOrCreate(CLOUD_FOLDER, 'folder');
+  cloud.fileId = await findOrCreate(CLOUD_FILE, 'file', folderId); cloud.folderId = folderId; saveCloud();
+}
+function mergeRemote(remote) {
+  const rr = Array.isArray(remote.records) ? remote.records : [], rd = remote.deleted && typeof remote.deleted === 'object' ? remote.deleted : {};
+  for (const [id, ts] of Object.entries(rd)) if (!tomb[id]) tomb[id] = ts;
+  const have = new Set(records.map(r => r.id));
+  for (const r of rr) if (r && r.id && !have.has(r.id) && !tomb[r.id] && (r.type === 'low' || r.type === 'light') && isFinite(r.ra) && isFinite(r.dec)) { records.push(r); shown.add(r.id); have.add(r.id); }
+  records = records.filter(r => { if (tomb[r.id]) { shown.delete(r.id); return false; } return true; });
+  saveLocal();
+}
+async function cloudSync(interactive) {
+  if (!CLOUD_CLIENT_ID || syncing || (!cloud.enabled && !interactive)) return;
+  syncing = true; cloudErr = ''; paintCloud();
+  try {
+    await getToken(interactive);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await ensureFile();
+        const txt = await (await gfetch(`${DRIVE}/${cloud.fileId}?alt=media`)).text();
+        if (txt.trim()) mergeRemote(JSON.parse(txt));
+        const v0 = cloudVer;
+        await gfetch(`https://www.googleapis.com/upload/drive/v3/files/${cloud.fileId}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, records, deleted: tomb }) });
+        cloud.last = Date.now(); cloud.enabled = true; cloud.dirty = cloudVer !== v0; saveCloud(); break;
+      } catch (e) { if (attempt === 0 && /404/.test(e.message)) { cloud.fileId = cloud.folderId = null; continue; } throw e; }
+    }
+  } catch (e) {
+    cloudErr = e.message === 'need-auth' ? '需要重新連線' : (e instanceof SyntaxError ? '雲端檔案格式不正確' : e.message);
+  } finally { syncing = false; paintCloud(); }
+}
+function cloudTouch() {
+  if (!CLOUD_CLIENT_ID || !cloud.enabled) return;
+  cloudVer++; cloud.dirty = true; saveCloud(); clearTimeout(syncTimer);
+  if (tokenOK()) syncTimer = setTimeout(() => cloudSync(false), 2500);
+  paintCloud();
+}
+function cloudOff() {
+  try { if (gToken && window.google && google.accounts) google.accounts.oauth2.revoke(gToken, () => {}); } catch {}
+  gToken = null; cloud = { enabled: false, folderId: null, fileId: null, last: 0, dirty: false }; saveCloud(); cloudErr = ''; paintCloud();
+}
+function paintCloud() {
+  openBtn.classList.toggle('needs', !!CLOUD_CLIENT_ID && cloud.enabled && (cloud.dirty || !tokenOK()));
+  const box = document.getElementById('cloudbox'); if (!box) return;
+  const ago = cloud.last ? fmt(cloud.last) : '尚未備份';
+  if (!cloud.enabled) {
+    box.innerHTML = `<div class="st">目前只存在這台裝置（訪客模式）。</div>開啟後，紀錄會備份到你自己的 Google 雲端硬碟「${CLOUD_FOLDER}」資料夾，只有你看得到；App 只能存取它自己建立的檔案。${cloudErr ? `<div class="err">${esc(cloudErr)}</div>` : ''}
+      <div class="tools"><button id="cOn">${syncing ? '連線中⋯' : '開啟雲端備份'}</button></div>`;
+  } else {
+    box.innerHTML = `<div class="st">${syncing ? '同步中⋯' : cloud.dirty || !tokenOK() ? '有變更尚未備份' : '已備份'}・上次：${esc(ago)}</div>${cloudErr ? `<div class="err">${esc(cloudErr)}</div>` : ''}
+      <div class="tools"><button id="cNow">${syncing ? '同步中⋯' : '立即同步'}</button><button id="cOff">關閉雲端備份</button></div>`;
+  }
+  const on = document.getElementById('cOn'), now = document.getElementById('cNow'), off = document.getElementById('cOff');
+  if (on) on.onclick = () => cloudSync(true);
+  if (now) now.onclick = () => cloudSync(true);
+  if (off) off.onclick = () => { if (confirm('關閉後，這台裝置不再同步。雲端硬碟裡已備份的檔案會保留。確定關閉？')) cloudOff(); };
+}
 
 /* ───────────── 星圖紀錄面板 ───────────── */
 const panel = $('#panel'), pbody = $('#pbody');
@@ -597,9 +733,11 @@ function renderPanel() {
     <div class="sec">光存放的星域</div>${rank(cg, 'li')}
     <div class="sec">時 間 軸</div>
     <div class="list">${items.length ? items.map(r => `<div class="item"><span class="dot ${r.type}"></span><div class="body">${r.text ? `<p>${esc(r.text)}</p>` : ''}<span>${esc(fmt(r.t))}　${esc(place(r))}</span></div><button data-id="${r.id}" title="刪除">✕</button></div>`).join('') : '<div class="empty">星空還很安靜。</div>'}</div>
+    ${CLOUD_CLIENT_ID ? '<div class="sec">雲 端 備 份</div><div class="cloudbox" id="cloudbox"></div>' : ''}
     <div class="tools"><button id="exp">匯出備份</button><button id="imp">匯入備份</button><button id="relo">更新位置</button></div>
     <div class="loc">觀測位置：${loc ? `${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}°（${esc(loc.src)}）` : '尚未取得'}<br>資料只存在這台裝置的瀏覽器中。</div>`;
-  pbody.querySelectorAll('.item button').forEach(b => b.onclick = () => { const id = b.dataset.id; records = records.filter(r => r.id !== id); shown.delete(id); save(); renderPanel(); });
+  pbody.querySelectorAll('.item button').forEach(b => b.onclick = () => { removeRecord(b.dataset.id); renderPanel(); });
+  paintCloud();
   $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(records, null, 1)], { type: 'application/json' })); a.download = `nebula-sanctuary-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   $('#imp').onclick = () => $('#file').click();
   $('#relo').onclick = () => { $('#relo').textContent = '定位中⋯'; ensureLoc(true).then(() => renderPanel()); };
@@ -607,10 +745,10 @@ function renderPanel() {
 $('#file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   f.text().then(t => { const arr = JSON.parse(t); const ids = new Set(records.map(r => r.id));
-    arr.filter(r => r && r.id && !ids.has(r.id) && (r.type === 'low' || r.type === 'light') && isFinite(r.ra) && isFinite(r.dec)).forEach(r => { records.push(r); shown.add(r.id); });
+    arr.filter(r => r && r.id && !ids.has(r.id) && (r.type === 'low' || r.type === 'light') && isFinite(r.ra) && isFinite(r.dec)).forEach(r => { delete tomb[r.id]; records.push(r); shown.add(r.id); });
     save(); renderPanel(); }).catch(() => showToast('匯入失敗：檔案格式不正確', 3000)).finally(() => { e.target.value = ''; });
 };
-const openPanel = () => { renderPanel(); panel.classList.add('show'); panel.setAttribute('aria-hidden', 'false'); };
+const openPanel = () => { if (!seenPanel) { seenPanel = true; try { localStorage.setItem(SEEN_KEY, '1'); } catch {} openBtn.classList.remove('pulse'); tipEl.classList.remove('show'); } renderPanel(); panel.classList.add('show'); panel.setAttribute('aria-hidden', 'false'); };
 const closePanel = () => { panel.classList.remove('show'); panel.setAttribute('aria-hidden', 'true'); };
 $('#open').onclick = openPanel; $('#close').onclick = closePanel;
 panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
