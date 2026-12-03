@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-h8NDjRU6sxxKkPPAAgmrggRXfC61XLgEJqzHlGvv70g=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-64Ob65ZW5E+pWxGm0bl0iJn0MCZ1tSPymE0C4CWA2uQ=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -786,8 +786,9 @@ let lastWheel = 0, wheelT0 = 0, lastMag = 0;
 cv.addEventListener('pointerdown', e => {
   if (busy()) return;
   if (e.button !== 0) return;   // 右鍵、中鍵、觸控板雙指輕點（系統當右鍵）、筆的側鍵：不誕生星也不轉動
-  if (e.isPrimary) ptrs.clear();   // 新的一次手勢：清掉先前漏收 pointerup 而殘留的指標
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  // 新的一次手勢：清掉先前漏收 pointerup 而殘留的指標。isPrimary 依指標類型各自計算（滑鼠永遠是 primary），只清同類型的，免得手指一碰就清掉正在拖曳的滑鼠
+  if (e.isPrimary) for (const [id, p] of ptrs) if (p.type === e.pointerType) ptrs.delete(id);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
   try { cv.setPointerCapture(e.pointerId); } catch {}
   if (ptrs.size === 1) {
     tap = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ok: true };
