@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-OI1BcKJOSM92M2ykmaNJkd1ulamseC+v8+PFo9vw+ek=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-jou9fD4f+N1JKlx71eqYFtdDa5mG3nr0plb5Ap0AsxY=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -66,7 +66,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hint.gone{opacity:0}
 
 /* 回到正北：把星空轉回以北極星為中心的畫面（只有轉走之後才出現）*/
-#home{position:fixed;z-index:6;left:14px;top:calc(var(--bar) + env(safe-area-inset-top) + 10px);height:32px;padding:0 14px 0 11px;display:flex;align-items:center;gap:6px;
+#home{position:fixed;z-index:6;left:calc(14px + env(safe-area-inset-left));top:calc(var(--bar) + env(safe-area-inset-top) + 10px);height:32px;padding:0 14px 0 11px;display:flex;align-items:center;gap:6px;
   border:1px solid rgba(169,180,255,.3);background:rgba(18,24,60,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   color:var(--ink);font:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer;border-radius:999px;
   opacity:0;transform:translateY(-6px);visibility:hidden;transition:opacity .5s,transform .5s,visibility 0s .5s,border-color .4s,background .4s}
@@ -253,7 +253,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <li>星空繞著北極星緩緩旋轉，朝向對得上此刻的真實時間（為了讓你看得出它在動，轉得比真實快約 20 倍）。</li>
       <li>銀河帶依真實的銀河座標畫成，還藏著仙女座大星系、北美洲星雲等十幾處星雲星系的微光。</li>
       <li>你望向正北的仰角會隨一天的時刻起伏：凌晨最低、午後最高，像太陽畫過一道弧。</li>
-      <li>用雙指在星空上滑動，可以轉動整片天球，連南方的星空也看得到。畫面上那條細線是你所在位置的地平線，線以下的星會暗一些；轉走之後，左上角會出現「回到正北」。</li>
+      <li>用雙指在星空上滑動（滑鼠可按住拖曳或滾動），可以轉動整片天球，連南方的星空也看得到。畫面上那條細線是你所在位置的地平線，線以下的星會暗一些；轉走之後，左上角會出現「回到正北」。</li>
       <li>低潮是被「吸進去」的暗球，光是「升起來」的金球，它們飛行的弧線也往相反的方向彎。</li>
       <li>底部的輸入框是一盞燈罩：你一開始打字，字會發光，光暈也跟著亮起來。</li>
       <li>有紀錄的星座，名字會比其他星座亮一點點。</li>
@@ -491,7 +491,8 @@ function starPos(r) {        // 使用者的星：回到正北畫面時，超出
 }
 function ensureVisible(rec) {   // 新星要落下的地方若不在畫面內（例如使用者正望著南天），就把整片星空轉回正北去接它
   const p = starPos(rec), m = 28;
-  if (p.x > m && p.x < W - m && p.y > topY && p.y < H - 110) return;
+  // 邊界與 keepIn 一致（上緣 topY、下緣 H − 106），再留 6px 容差：正北畫面被拉回邊緣的星、或視角只偏一點點時，不必轉
+  if (p.x > m && p.x < W - m && p.y >= topY - 6 && p.y <= H - 100) return;
   glideHome(3000);
 }
 
@@ -531,7 +532,16 @@ function frame(ts) {
   { const la = (loc || fallbackLoc()).lat * rad; sinPhi = Math.sin(la); cosPhi = Math.cos(la); }
   homeAng = 2 * Math.acos(Math.min(1, Math.abs(vq[0]))) / rad;
   { const u = Math.max(0, Math.min(1, (homeAng - .5) / 7.5)); homeBlend = 1 - u * u * (3 - 2 * u); }
-  if ((homeAng > 3) !== homeOn) { homeOn = !homeOn; homeBtn.classList.toggle('show', homeOn); }
+  let want = homeAng > 3;
+  if (want && msg.classList.contains('show')) {   // 窄螢幕上暖心訊息會蓋到按鈕的位置：訊息顯示期間先把按鈕收起，免得點訊息一角卻觸發轉回
+    const a = homeBtn.getBoundingClientRect(), b = msg.getBoundingClientRect();
+    if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) want = false;
+  }
+  if (want !== homeOn) {
+    homeOn = !homeOn;
+    if (!homeOn && document.activeElement === homeBtn) openBtn.focus({ preventScroll: true });   // 按鈕要隱藏了：鍵盤焦點移到「星圖」，不要掉回 body
+    homeBtn.classList.toggle('show', homeOn);
+  }
   ctx.clearRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'lighter';
 
@@ -567,7 +577,7 @@ function frame(ts) {
     if (s.m > .82) drawGlow('white', x, y, sz * 5, .22 * tw * f);
   }
   /* 北極星 */
-  { plot(POLARIS); drawGlow('white', OUT.x, OUT.y, 9, .7); ctx.globalAlpha = .9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(OUT.x, OUT.y, 1.6, 0, 6.283); ctx.fill(); }
+  { const f = horizonFade(plot(POLARIS)); drawGlow('white', OUT.x, OUT.y, 9, .7 * f); ctx.globalAlpha = .9 * f; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(OUT.x, OUT.y, 1.6, 0, 6.283); ctx.fill(); }
 
   ctx.globalCompositeOperation = 'source-over';
   /* 緯度圈（赤緯 80°、60°、40°，以北天極為中心） */
@@ -674,7 +684,7 @@ function frame(ts) {
       parts.push({ x: o.x, y: o.y, vx: (Math.random() - .5) * 8, vy: (Math.random() - .5) * 8, t0: now, dur: 1100, s: 1 + Math.random() * 1.5, a: .7, col: low ? '#b8c0ff' : '#ffdca0' });
       if (k >= 1) {
         shown.add(o.rec.id); born.set(o.rec.id, now);
-        ripples.push({ x: tg.x, y: tg.y, t0: now, low });
+        ripples.push({ rec: o.rec, t0: now, low });   // 存紀錄而非螢幕座標：星空之後再轉動，漣漪仍跟著星
         orbs.splice(i, 1);
         o.onArrive && o.onArrive();
       }
@@ -685,9 +695,10 @@ function frame(ts) {
   for (let i = ripples.length - 1; i >= 0; i--) {
     const q = ripples[i], age = (now - q.t0) / 1800;
     if (age >= 1) { ripples.splice(i, 1); continue; }
+    const c = starPos(q.rec);
     ctx.globalAlpha = (1 - age) * .55; ctx.lineWidth = 1.2;
     ctx.strokeStyle = q.low ? '#aab4ff' : '#ffd98a';
-    ctx.beginPath(); ctx.arc(q.x, q.y, 6 + ease(age) * 70, 0, 6.283); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c.x, c.y, 6 + ease(age) * 70, 0, 6.283); ctx.stroke();
   }
   ctx.globalAlpha = 1;
   requestAnimationFrame(frame);
@@ -702,6 +713,7 @@ let seenPanel = false; try { seenPanel = !!localStorage.getItem(SEEN_KEY); } cat
 if (!seenPanel) openBtn.classList.add('pulse');
 let tipShown = false;
 function maybeTip() { if (seenPanel || tipShown) return; tipShown = true; setTimeout(() => { tipEl.classList.add('show'); setTimeout(() => tipEl.classList.remove('show'), 7000); }, 1200); }
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) hint.querySelector('.sub2').textContent = '拖曳或滾動，探索整片星空';   // 主要用滑鼠的裝置
 if (records.length) {
   hint.querySelector('.big').textContent = '星河仍在';
   hint.querySelector('.sub').textContent = `已收下 ${records.filter(r => r.type === 'low').length} 顆低潮・${records.filter(r => r.type === 'light').length} 道光`;
@@ -762,8 +774,17 @@ function createLow(x, y) {
     });
   });
 }
+const busy = () => panel.classList.contains('show') || story.classList.contains('show');
+function ptrGone(id) {        // 移除一個指標；還有手指留著就把重心基準重設到剩下的手指，避免下一次移動跳轉
+  if (!ptrs.delete(id)) return false;
+  if (ptrs.size) [lastCx, lastCy] = centroid();
+  return true;
+}
+let lastWheel = 0;
 cv.addEventListener('pointerdown', e => {
-  if (panel.classList.contains('show') || story.classList.contains('show')) return;
+  if (busy()) return;
+  if (e.button !== 0) return;   // 右鍵、中鍵、觸控板雙指輕點（系統當右鍵）、筆的側鍵：不誕生星也不轉動
+  if (e.isPrimary) ptrs.clear();   // 新的一次手勢：清掉先前漏收 pointerup 而殘留的指標
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { cv.setPointerCapture(e.pointerId); } catch {}
   if (ptrs.size === 1) {
@@ -774,19 +795,29 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (busy()) { tap = null; if (ptrs.size) [lastCx, lastCy] = centroid(); return; }   // 手勢中途開了面板：不再轉動、也不誕生星
   if (ptrs.size >= 2) { const [mx, my] = centroid(); glide = null; panBy(mx - lastCx, my - lastCy); lastCx = mx; lastCy = my; return; }
   if (tap) { if (Math.hypot(e.clientX - tap.x0, e.clientY - tap.y0) > (e.pointerType === 'mouse' ? 5 : 10)) tap = null; return; }   // 單指移動太遠：取消輕觸，不誕生低潮星
   if (e.pointerType === 'mouse' && (e.buttons & 1)) { glide = null; panBy(dx, dy); }   // 滑鼠：按住拖曳
 });
 cv.addEventListener('pointerup', e => {
-  if (!ptrs.delete(e.pointerId)) return;
-  if (ptrs.size === 1) [lastCx, lastCy] = centroid();
-  if (tap && tap.id === e.pointerId) { const t = tap; tap = null; if (t.ok) createLow(e.clientX, e.clientY); }
+  if (!ptrGone(e.pointerId)) return;
+  if (tap && tap.id === e.pointerId) {
+    const t = tap; tap = null;
+    // 按下之後才開了面板、或輸入框取得焦點：不誕生（紀錄會寫在面板後面，使用者也看不到）
+    if (t.ok && !busy() && document.activeElement !== ta) createLow(e.clientX, e.clientY);
+  }
 });
-cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); tap = null; });
+const dropPtr = e => { if (ptrGone(e.pointerId) && tap && tap.id === e.pointerId) tap = null; };
+cv.addEventListener('pointercancel', dropPtr);
+cv.addEventListener('lostpointercapture', dropPtr);   // 捕捉被系統收回卻沒送 pointerup 時，也不要讓指標殘留
 cv.addEventListener('wheel', e => {    // 觸控板雙指滑動、滑鼠滾輪
-  if (e.ctrlKey || panel.classList.contains('show') || story.classList.contains('show')) return;
-  e.preventDefault(); glide = null; const k = e.deltaMode === 1 ? 16 : 1; panBy(-e.deltaX * k, -e.deltaY * k);
+  if (e.ctrlKey || busy()) return;
+  e.preventDefault();
+  const n = performance.now(), fresh = n - lastWheel > 150; lastWheel = n;
+  if (glide) { if (!fresh) return; glide = null; }   // 正在自動轉回時，觸控板放開後的慣性事件不取消它；新的一次滑動才取消
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1;   // 以「行」或「頁」為單位的滾動換算成像素
+  panBy(-e.deltaX * k, -e.deltaY * k);
 }, { passive: false });
 homeBtn.onclick = () => glideHome(Math.min(2200, 600 + homeAng * 9));
 
