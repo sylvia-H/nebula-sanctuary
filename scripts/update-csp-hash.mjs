@@ -10,7 +10,8 @@ const file = fileURLToPath(new URL('../index.html', import.meta.url));
 const html = readFileSync(file, 'utf8');
 
 // 帶屬性的內嵌腳本（type="module"、defer…）也要算進來；有 src 的外部腳本不算。
-const inline = [...html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)];
+// src 前面要求空白而不是 \b：data-src= 之類的屬性不代表外部腳本，仍要算雜湊。
+const inline = [...html.matchAll(/<script(?![^>]*\ssrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)];
 if (inline.length !== 1) {
   console.error(`預期只有 1 段內嵌 <script>，實際找到 ${inline.length} 段；請先調整 CSP 或這支腳本。`);
   process.exit(2);
