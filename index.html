@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-bpITRy/HJ++QySFM15K+f9WP4tAjd8FlZJzpYy7J3Ok=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-h8NDjRU6sxxKkPPAAgmrggRXfC61XLgEJqzHlGvv70g=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -782,7 +782,7 @@ function ptrGone(id) {        // 移除一個指標；還有手指留著就把�
   if (ptrs.size) [lastCx, lastCy] = centroid();
   return true;
 }
-let lastWheel = 0;
+let lastWheel = 0, wheelT0 = 0, lastMag = 0;
 cv.addEventListener('pointerdown', e => {
   if (busy()) return;
   if (e.button !== 0) return;   // 右鍵、中鍵、觸控板雙指輕點（系統當右鍵）、筆的側鍵：不誕生星也不轉動
@@ -816,8 +816,12 @@ cv.addEventListener('lostpointercapture', dropPtr);   // 捕捉被系統收回�
 cv.addEventListener('wheel', e => {    // 觸控板雙指滑動、滑鼠滾輪
   if (e.ctrlKey || busy()) return;
   e.preventDefault();
-  const n = performance.now(), fresh = n - lastWheel > 150; lastWheel = n;
-  if (glide) { if (!fresh) return; glide = null; }   // 正在自動轉回時，觸控板放開後的慣性事件不取消它；新的一次滑動才取消
+  const n = performance.now(), mag = Math.abs(e.deltaX) + Math.abs(e.deltaY);
+  if (n - lastWheel > 150) wheelT0 = n;   // 相隔超過 150ms：新的一串滾動
+  const decaying = mag <= lastMag; lastWheel = n; lastMag = mag;
+  // 正在自動轉回時，只略過「轉回開始前就在湧入、且幅度沒有變大」的事件（觸控板放開後的慣性）；
+  // 轉回開始後才起頭的滾動、或幅度變大（手指仍在滑）就取消轉回，免得持續滑動被吞掉
+  if (glide) { if (wheelT0 < glide.t0 && decaying) return; glide = null; }
   const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1;   // 以「行」或「頁」為單位的滾動換算成像素
   panBy(-e.deltaX * k, -e.deltaY * k);
 }, { passive: false });
