@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-ci35rLj4YV1I2BGm4nmAasKw8Pq8Jd3isM3att7njXw=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-FNs+hWpNEkNwWUcAtxYi3qCsvPItKxlhgIfuYrQ0P4o=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -126,7 +126,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   border:1px solid rgba(196,206,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(2,3,10,.5)}
 #story.show .card{transform:none}
 /* 捲動放在內層 .scroll，× 留在不捲動的外層卡片右上角，讀到結尾也看得到 */
-#story .scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:26px 24px 22px}
+#story .scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:26px 24px 22px;outline:none;border-radius:inherit}
+#story .scroll:focus-visible{box-shadow:inset 0 0 0 1.5px rgba(207,214,255,.55)}
 #story .close{z-index:1;background:rgba(20,26,66,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #story .tale,#story li{font-family:var(--serif);font-size:14.5px;line-height:1.95;color:#dfe4ff;margin:0}
 #story ul{margin:0;padding:0 0 0 1.2em}
@@ -210,7 +211,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" aria-hidden="true" inert>
   <div class="card">
     <button class="close" id="storyClose" type="button" aria-label="關閉">×</button>
-    <div class="scroll">
+    <div class="scroll" tabindex="0" aria-labelledby="storyTitle">
     <h2 id="storyTitle">靜 謐 星 河</h2>
     <div class="sub">我是這片星河的引路人。不趕時間，先陪你走一小段。</div>
 
@@ -859,7 +860,7 @@ const closePanel = () => { if (!panel.classList.contains('show')) return; panel.
 $('#open').onclick = openPanel; $('#close').onclick = closePanel;
 // 故事面板是 aria-modal：開著時背景（橫幅、輸入框、撤銷小條）設 inert，焦點不會漏到背後
 const storyBg = ['#bar', '#light', '#toast'].map(s => $(s));
-const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; storyBg.forEach(el => { el.inert = true; }); story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.scroll').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
+const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; storyBg.forEach(el => { el.inert = true; }); story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); const sc = story.querySelector('.scroll'); sc.scrollTop = 0; sc.focus({ preventScroll: true }); };   // 焦點放在可捲動的內文：開啟後方向鍵、PageDown 直接能捲
 const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); story.inert = true; storyBg.forEach(el => { el.inert = false; }); brand.focus({ preventScroll: true }); };
 brand.onclick = openStory; storyClose.onclick = closeStory;
 // 點背景關閉：等到 click 才關，且按下與放開都在背景上。若在 pointerdown 就關，
@@ -872,13 +873,15 @@ const closeOnBackdrop = (el, close) => {
   el.addEventListener('click', e => { if (down && up && e.target === el) close(); down = up = false; });
 };
 closeOnBackdrop(story, closeStory);
-// 故事面板開著時，Tab 只在面板內循環（aria-modal 的承諾）
-story.addEventListener('keydown', e => {
-  if (e.key !== 'Tab') return;
+// 故事面板開著時，Tab 只在面板內循環（aria-modal 的承諾）。掛在 document 層：
+// 滑鼠點了內文之後焦點會落到 body，這時 keydown 不經過 #story，也要把焦點拉回面板。
+addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !story.classList.contains('show')) return;
   const f = [...story.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')]; if (!f.length) return;
-  const first = f[0], last = f[f.length - 1];
-  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  const first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if (!story.contains(a)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
 });
 closeOnBackdrop(panel, closePanel);
 addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); closeStory(); } });
