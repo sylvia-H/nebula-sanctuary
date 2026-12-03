@@ -9,12 +9,15 @@ import { fileURLToPath } from 'node:url';
 const file = fileURLToPath(new URL('../index.html', import.meta.url));
 const html = readFileSync(file, 'utf8');
 
-const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+// 帶屬性的內嵌腳本（type="module"、defer…）也要算進來；有 src 的外部腳本不算。
+const inline = [...html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)];
 if (inline.length !== 1) {
   console.error(`預期只有 1 段內嵌 <script>，實際找到 ${inline.length} 段；請先調整 CSP 或這支腳本。`);
   process.exit(2);
 }
-const hash = 'sha256-' + createHash('sha256').update(inline[0][1], 'utf8').digest('base64');
+// 瀏覽器的 HTML 解析器會先把 CRLF／CR 正規化成 LF 再算雜湊；檔案若是 CRLF，這裡也要照做才會一致。
+const body = inline[0][1].replace(/\r\n?/g, '\n');
+const hash = 'sha256-' + createHash('sha256').update(body, 'utf8').digest('base64');
 
 const re = /(<meta http-equiv="Content-Security-Policy"[^>]*?script-src[^>]*?)'sha256-[A-Za-z0-9+/=]+'/;
 if (!re.test(html)) {
