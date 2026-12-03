@@ -637,15 +637,21 @@ async function gfetch(url, opt = {}) {
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 async function findOrCreate(name, mime, parent) {
   const q = `name='${name}' and mimeType${mime === 'folder' ? '=' : '!='}'application/vnd.google-apps.folder' and trashed=false` + (parent ? ` and '${parent}' in parents` : '');
-  const j = await (await gfetch(`${DRIVE}?q=${encodeURIComponent(q)}&fields=files(id)&spaces=drive`)).json();
+  const j = await (await gfetch(`${DRIVE}?q=${encodeURIComponent(q)}&fields=files(id)&spaces=drive&orderBy=createdTime`)).json();   // 若有重複，一律取最早建立的那一份，讓多台裝置收斂到同一處
   if (j.files && j.files[0]) return j.files[0].id;
   const meta = mime === 'folder' ? { name, mimeType: 'application/vnd.google-apps.folder' } : { name, mimeType: 'application/json', parents: [parent] };
   return (await (await gfetch(DRIVE + '?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) })).json()).id;
 }
+let fileResolved = false;   // 每次開啟頁面的第一次同步，都重新確認一次「最早的那一份」
 async function ensureFile() {
-  if (cloud.fileId) return;
+  if (cloud.fileId && fileResolved) return;
+  const oldId = cloud.fileId;
   const folderId = await findOrCreate(CLOUD_FOLDER, 'folder');
-  cloud.fileId = await findOrCreate(CLOUD_FILE, 'file', folderId); cloud.folderId = folderId; saveCloud();
+  const fileId = await findOrCreate(CLOUD_FILE, 'file', folderId);
+  if (oldId && oldId !== fileId) {   // 先前記住的是另一份（例如兩台同時第一次開啟造成重複）：把它的內容併進來，之後改用最早那份
+    try { const t = await (await gfetch(`${DRIVE}/${oldId}?alt=media`)).text(); if (t.trim()) mergeRemote(JSON.parse(t)); } catch {}
+  }
+  cloud.fileId = fileId; cloud.folderId = folderId; saveCloud(); fileResolved = true;
 }
 function mergeRemote(remote) {
   const rr = Array.isArray(remote.records) ? remote.records : [], rd = remote.deleted && typeof remote.deleted === 'object' ? remote.deleted : {};
