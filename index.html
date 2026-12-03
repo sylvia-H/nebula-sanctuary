@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-VC1MxpNcF1diZQtZKNFuMKJyIl7eXQOtw24cfTk3LbY=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-XpMIU65svonlNSvUe0dZI7sOYN9Uz+Mb2j/RgqqTPvc=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -196,7 +196,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <button id="send" type="submit" aria-label="送出光">✦</button>
 </form>
 
-<div id="panel" aria-hidden="true">
+<div id="panel" aria-hidden="true" inert>
   <div class="card" style="position:relative">
     <button class="close" id="close" aria-label="關閉">×</button>
     <h2>星 圖 紀 錄</h2>
@@ -843,12 +843,15 @@ $('#file').onchange = e => {
     arr.filter(r => r && r.id && !ids.has(r.id) && (r.type === 'low' || r.type === 'light') && isFinite(r.ra) && isFinite(r.dec)).forEach(r => { delete tomb[r.id]; records.push(r); shown.add(r.id); });
     save(); renderPanel(); }).catch(() => showToast('匯入失敗：檔案格式不正確', 3000)).finally(() => { e.target.value = ''; });
 };
-const openPanel = () => { if (!seenPanel) { seenPanel = true; try { localStorage.setItem(SEEN_KEY, '1'); } catch {} openBtn.classList.remove('pulse'); tipEl.classList.remove('show'); } renderPanel(); panel.classList.add('show'); panel.setAttribute('aria-hidden', 'false'); };
-const closePanel = () => { panel.classList.remove('show'); panel.setAttribute('aria-hidden', 'true'); };
-$('#open').onclick = openPanel; $('#close').onclick = closePanel;
 const story = $('#story'), storyClose = $('#storyClose'), brand = $('#brand');
-const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.card').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
-const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); story.inert = true; brand.focus({ preventScroll: true }); };
+// 隱藏中的面板一律 inert：裡面的 ×、時間軸的 ✕ 刪除鈕不能被 Tab 走到、也不能被 Enter 觸發
+const openPanel = () => { if (story.classList.contains('show') || panel.classList.contains('show')) return; if (!seenPanel) { seenPanel = true; try { localStorage.setItem(SEEN_KEY, '1'); } catch {} openBtn.classList.remove('pulse'); tipEl.classList.remove('show'); } renderPanel(); panel.inert = false; panel.classList.add('show'); panel.setAttribute('aria-hidden', 'false'); };
+const closePanel = () => { if (!panel.classList.contains('show')) return; panel.classList.remove('show'); panel.setAttribute('aria-hidden', 'true'); panel.inert = true; openBtn.focus({ preventScroll: true }); };
+$('#open').onclick = openPanel; $('#close').onclick = closePanel;
+// 故事面板是 aria-modal：開著時背景（橫幅、輸入框、撤銷小條）設 inert，焦點不會漏到背後
+const storyBg = ['#bar', '#light', '#toast'].map(s => $(s));
+const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; storyBg.forEach(el => { el.inert = true; }); story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.card').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
+const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); story.inert = true; storyBg.forEach(el => { el.inert = false; }); brand.focus({ preventScroll: true }); };
 brand.onclick = openStory; storyClose.onclick = closeStory;
 // 點背景關閉：等到 click 才關，且按下與放開都在背景上。若在 pointerdown 就關，
 // 觸控裝置之後合成的 click 會穿透到底下的品牌名或「星圖」按鈕，馬上又開出面板。
