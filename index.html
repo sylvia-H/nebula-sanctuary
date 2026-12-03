@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-auVnyYEzYzZevWlKMIovFZ9UezWg7PmAjoyin6GnCLA=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-MSgyerG0J2OQqBJFsnRVttohfa8rQITCo02/2se+FtE=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -877,7 +877,8 @@ const closeOnBackdrop = (el, close) => {
 };
 closeOnBackdrop(story, closeStory);
 // 故事面板開著時，Tab 只在面板內循環（aria-modal 的承諾）。掛在 document 層：
-// 滑鼠點了內文之後焦點會落到 body，這時 keydown 不經過 #story，也要把焦點拉回面板。
+// 焦點有時會落到 body（例如在背景按下、拖到卡片上才放開；點內文則會聚焦可捲動的 .scroll），
+// 這時 keydown 不經過 #story，也要把焦點拉回面板。
 addEventListener('keydown', e => {
   if (e.key !== 'Tab' || !story.classList.contains('show')) return;
   const f = [...story.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')]; if (!f.length) return;
