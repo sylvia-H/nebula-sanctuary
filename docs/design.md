@@ -127,13 +127,15 @@ index.html
 - **橫幅**：全寬的霧面玻璃長條（`#bar`，模糊 18px、微飽和、上緣高光線、下緣細邊），左為品牌名、右為「✧ 星圖」。橫幅在畫布之上，點橫幅不會穿透到星空，所以點品牌名不會誕生低潮星。
 - **品牌名可點**：品牌名後有一顆緩緩閃爍的 ✦ 暗示可點；點了會從橫幅下方浮出一塊玻璃面板，以引路人的語氣說明 App 的用途、低潮與光的互動、「正北」隱喻、配對規則、星圖、資料去向，以及藏在角落的小巧思。點面板外、按 ×、按 Esc 皆可關閉。文案是靜態 HTML，之後改功能時要同步更新。
 - **星星避開橫幅**：星星被拉回畫面、以及星座與深空天體標籤的顯示範圍，上緣都以橫幅實際下緣（含瀏海的 safe-area）再加 16px 為界，視窗大小改變時重算，不會躲到橫幅底下。
-- **故事面板的鍵盤操作**：關閉時設 `inert`，不會被 Tab 走到；開啟時 Tab 只在面板內循環；星圖面板開著時不會疊開故事面板。
+- **故事面板的鍵盤操作**：關閉時設 `inert`，不會被 Tab 走到；開啟時橫幅、輸入框與撤銷小條設 `inert`，Tab 只在面板內循環；兩個面板互不疊開。星圖面板隱藏時同樣設 `inert`，關閉後焦點回到「星圖」按鈕。
+- **點背景關閉**：兩個面板都在 click（按下與放開都在背景上）時才關閉，不在 pointerdown 關，避免觸控裝置合成的 click 穿透到底下的按鈕又開出面板。故事卡片的捲動放在內層，× 不會跟著內容捲走。
+- **星星的上下邊界**：上緣以橫幅為界，下緣仍是畫面底部預留輸入框的空間，兩者各自計算；視窗極矮時上限夾到 0。
 
 ## 6.3 內容安全政策（CSP）
 
 - 以 `<meta http-equiv="Content-Security-Policy">` 設定：預設只允許自己；腳本只放行 Google 登入元件（`accounts.google.com/gsi/client`）與**內嵌腳本的 SHA-256 雜湊**（不開 `unsafe-inline`）；連線只允許 `www.googleapis.com`、`oauth2.googleapis.com/revoke`（關閉雲端備份時撤銷授權，GIS 的 `oauth2.revoke` 打這個端點）與 `accounts.google.com/gsi/`；`object-src`、`base-uri`、`form-action` 皆為 none；Referrer 設 `strict-origin-when-cross-origin`（只送來源、不送路徑；Google 登入靠來源比對授權的 JavaScript 來源，`no-referrer` 可能讓授權失敗）。
-- **改了內嵌 `<script>` 的任何字元，都要執行 `node scripts/update-csp-hash.mjs`**，否則瀏覽器會拒絕執行腳本、整個 App 失效。`--check` 可只檢查。
-- `.gitattributes` 固定 index.html 為 LF：Windows 的 autocrlf 若改成 CRLF，雜湊會對不上。
+- **改了內嵌 `<script>` 的任何字元，都要執行 `node scripts/update-csp-hash.mjs`**，否則瀏覽器會拒絕執行腳本、整個 App 失效。`--check` 可只檢查。`.githooks/pre-commit` 會在提交前對暫存區的 index.html 跑 `--check`，需每個 clone 執行一次 `git config core.hooksPath .githooks` 才會啟用。
+- 換行：瀏覽器算雜湊前會把 CRLF 正規化成 LF，腳本也照做，所以工作目錄是 CRLF 也不會讓雜湊不符。`.gitattributes` 固定 index.html、`.mjs` 與 hook 為 LF，只是讓 repo 內容一致（hook 在 CRLF 下 sh 會無法執行）。
 - 樣式仍需 `style-src 'unsafe-inline'`（有內嵌 `<style>` 與以 innerHTML 產生的 `style=` 屬性）。
 - meta 形式的 CSP 無法設 `frame-ancestors`（防被嵌入）；GitHub Pages 也無法自訂 HTTP 標頭。
 
@@ -165,7 +167,7 @@ index.html
 
 - 橫幅與故事面板：以 Chrome 無頭模式截圖確認（寬 500 與 1280）；加了 CSP 後頁面載入無 console 錯誤。
 
-**尚未驗證**：**CSP 下真實的 Google 授權視窗與 Drive 呼叫**（CSP 清單依 Google 官方文件列出，但沒有在真實授權流程中走過；上線前要走一次）、真實手機、真實 GPS、`lamp` 動畫的實際視覺（靜態截圖看不出）、整年星座分佈（上述為估算）、觸控裝置的鍵盤與版面、**真實的 Google 授權視窗與真實 Drive**（用戶端 ID 已填入，但尚未在真實環境走過一次授權；OAuth 專案目前預期仍在「測試中」，僅測試使用者可授權）。
+**尚未驗證**：**CSP 生效下真實的 Google 授權視窗與 Drive 同步**（用戶端 ID 已填入、CSP 清單依 Google 官方文件列出，但兩者都沒有在真實授權流程中走過；上線前要在 CSP 生效下實際走一次授權、同步與關閉備份（撤銷）；OAuth 專案目前預期仍在「測試中」，僅測試使用者可授權）、真實手機、真實 GPS、`lamp` 動畫的實際視覺（靜態截圖看不出）、整年星座分佈（上述為估算）、觸控裝置的鍵盤與版面（含點面板背景關閉時不穿透）。
 
 ## 9. 已知限制
 

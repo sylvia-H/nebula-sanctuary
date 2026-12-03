@@ -1,0 +1,13 @@
+#!/bin/sh
+# 提交前確認 index.html 的 CSP 雜湊與內嵌 <script> 相符；不符就擋下提交。
+# 啟用（每個 clone 一次）：git config core.hooksPath .githooks
+# 雜湊過期時執行 node scripts/update-csp-hash.mjs 重算後再提交。
+if git diff --cached --name-only | grep -qx 'index.html'; then
+  # 檢查的是暫存區的內容，不是工作目錄：先把暫存的 index.html 取出到暫存目錄再算
+  tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  mkdir -p "$tmp/scripts"
+  git show :index.html > "$tmp/index.html" || exit 1
+  git show :scripts/update-csp-hash.mjs > "$tmp/scripts/update-csp-hash.mjs" 2>/dev/null || cp scripts/update-csp-hash.mjs "$tmp/scripts/" || exit 1
+  node "$tmp/scripts/update-csp-hash.mjs" --check || exit 1
+fi
