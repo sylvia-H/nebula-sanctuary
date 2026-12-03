@@ -12,5 +12,10 @@ tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/scripts"
 git show :index.html > "$tmp/index.html" || exit 1
-git show :scripts/update-csp-hash.mjs > "$tmp/scripts/update-csp-hash.mjs" 2>/dev/null || exit 0
+if ! git show :scripts/update-csp-hash.mjs > "$tmp/scripts/update-csp-hash.mjs" 2>/dev/null; then
+  # 暫存區裡 index.html 還在、雜湊腳本卻不見了：無法檢查，不能靜默放行
+  echo "pre-commit：暫存區沒有 scripts/update-csp-hash.mjs，無法檢查 index.html 的 CSP 雜湊，已擋下提交。" >&2
+  echo "若確定要提交，請先還原該腳本，或在確認雜湊正確後以 git commit --no-verify 略過。" >&2
+  exit 1
+fi
 node "$tmp/scripts/update-csp-hash.mjs" --check || exit 1
