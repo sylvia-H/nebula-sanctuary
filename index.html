@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-jou9fD4f+N1JKlx71eqYFtdDa5mG3nr0plb5Ap0AsxY=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-bpITRy/HJ++QySFM15K+f9WP4tAjd8FlZJzpYy7J3Ok=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -533,9 +533,11 @@ function frame(ts) {
   homeAng = 2 * Math.acos(Math.min(1, Math.abs(vq[0]))) / rad;
   { const u = Math.max(0, Math.min(1, (homeAng - .5) / 7.5)); homeBlend = 1 - u * u * (3 - 2 * u); }
   let want = homeAng > 3;
-  if (want && msg.classList.contains('show')) {   // 窄螢幕上暖心訊息會蓋到按鈕的位置：訊息顯示期間先把按鈕收起，免得點訊息一角卻觸發轉回
-    const a = homeBtn.getBoundingClientRect(), b = msg.getBoundingClientRect();
-    if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) want = false;
+  // 窄螢幕上暖心訊息會蓋到按鈕的位置：訊息顯示期間先把按鈕收起，免得點訊息一角卻觸發轉回。
+  // 鍵盤焦點正在按鈕上時不收（使用者正要按它）。按鈕用版面位置（offset*，不含淡入的位移）判斷，免得收起上移 6px 後又判定不重疊而反覆閃爍
+  if (want && msg.classList.contains('show') && !homeBtn.matches(':focus-visible')) {
+    const b = msg.getBoundingClientRect(), l = homeBtn.offsetLeft, t = homeBtn.offsetTop;
+    if (l + homeBtn.offsetWidth > b.left && l < b.right && t + homeBtn.offsetHeight > b.top && t < b.bottom) want = false;
   }
   if (want !== homeOn) {
     homeOn = !homeOn;
