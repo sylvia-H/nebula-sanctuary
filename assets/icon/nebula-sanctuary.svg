@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#1a2260"/><stop offset=".55" stop-color="#0b0f2e"/><stop offset="1" stop-color="#04050d"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd98a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#b9c4ff" stop-opacity=".9"/><stop offset="1" stop-color="#b9c4ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="124" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="123" fill="none" stroke="#a9b4ff" stroke-opacity=".35" stroke-width="2"/>
+  <circle cx="128" cy="128" r="96" fill="none" stroke="#a9b4ff" stroke-opacity=".12" stroke-width="1.5" stroke-dasharray="2 7"/>
+  <circle cx="128" cy="128" r="84" fill="url(#glow)"/>
+  <path d="M128 52 L137 119 L204 128 L137 137 L128 204 L119 137 L52 128 L119 119 Z" fill="#fff3d6"/>
+  <circle cx="128" cy="128" r="9" fill="#ffffff"/>
+  <circle cx="64" cy="70" r="16" fill="url(#blue)"/><circle cx="64" cy="70" r="4" fill="#e4e8ff"/>
+  <circle cx="196" cy="84" r="12" fill="url(#blue)"/><circle cx="196" cy="84" r="3.2" fill="#e4e8ff"/>
+  <circle cx="176" cy="196" r="14" fill="url(#blue)"/><circle cx="176" cy="196" r="3.6" fill="#e4e8ff"/>
+  <circle cx="78" cy="184" r="9" fill="url(#blue)"/><circle cx="78" cy="184" r="2.6" fill="#e4e8ff"/>
+</svg>
