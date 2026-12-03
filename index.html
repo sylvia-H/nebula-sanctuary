@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-i60AJH8nj+cU2OF7tfNWBiBFz+1Tb2XPviBcVuPzJVs=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-VC1MxpNcF1diZQtZKNFuMKJyIl7eXQOtw24cfTk3LbY=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -850,7 +850,14 @@ const story = $('#story'), storyClose = $('#storyClose'), brand = $('#brand');
 const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.card').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
 const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); story.inert = true; brand.focus({ preventScroll: true }); };
 brand.onclick = openStory; storyClose.onclick = closeStory;
-story.addEventListener('pointerdown', e => { if (e.target === story) closeStory(); });
+// 點背景關閉：等到 click 才關，且按下與放開都在背景上。若在 pointerdown 就關，
+// 觸控裝置之後合成的 click 會穿透到底下的品牌名或「星圖」按鈕，馬上又開出面板。
+const closeOnBackdrop = (el, close) => {
+  let down = false;
+  el.addEventListener('pointerdown', e => { down = e.target === el; });
+  el.addEventListener('click', e => { if (down && e.target === el) close(); down = false; });
+};
+closeOnBackdrop(story, closeStory);
 // 故事面板開著時，Tab 只在面板內循環（aria-modal 的承諾）
 story.addEventListener('keydown', e => {
   if (e.key !== 'Tab') return;
@@ -859,7 +866,7 @@ story.addEventListener('keydown', e => {
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
-panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
+closeOnBackdrop(panel, closePanel);
 addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); closeStory(); } });
 })();
 </script>
