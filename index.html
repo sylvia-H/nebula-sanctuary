@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#04050d">
+<title>靜謐星河 · Nebula Sanctuary</title>
+<style>
+:root{
+  --ink:#e9ecff; --dim:rgba(220,226,255,.68); --faint:rgba(220,226,255,.46);
+  --low:#a9b4ff; --light:#ffd98a;
+  --serif:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU","Georgia",serif;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#04050d;color:var(--ink);font-family:var(--sans);overscroll-behavior:none}
+body{
+  background:
+    radial-gradient(120% 90% at 50% 38%, #101638 0%, #090c25 38%, #04050d 78%),
+    #04050d;
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+
+/* 標題與面板按鈕 */
+.brand{position:fixed;top:max(18px,env(safe-area-inset-top));left:22px;font-family:var(--serif);font-size:12px;letter-spacing:.42em;color:var(--faint);pointer-events:none;user-select:none}
+#open{position:fixed;top:max(10px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:19px;cursor:pointer;border-radius:50%;transition:.4s}
+#open:hover{color:var(--ink);background:rgba(255,255,255,.05);text-shadow:0 0 14px #9fb0ff}
+
+/* 起始提示 */
+#hint{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;transition:opacity 1.6s ease;font-family:var(--serif)}
+#hint .big{font-size:clamp(22px,5.5vw,34px);letter-spacing:.5em;padding-left:.5em;color:rgba(235,238,255,.82);text-shadow:0 0 28px rgba(150,165,255,.55);animation:breathe 5s ease-in-out infinite}
+#hint .sub{margin-top:18px;font-size:13px;letter-spacing:.28em;color:var(--dim)}
+@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+#hint.gone{opacity:0}
+
+/* 暖心訊息 */
+#msg{position:fixed;left:50%;top:15%;transform:translate(-50%,10px);width:min(86vw,520px);text-align:center;padding:26px 28px 22px;border-radius:22px;
+  background:radial-gradient(120% 140% at 50% 0%,rgba(255,217,138,.16),rgba(255,217,138,.04) 60%,rgba(10,12,30,.35));
+  border:1px solid rgba(255,217,138,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 0 60px rgba(255,200,110,.14), inset 0 0 30px rgba(255,217,138,.05);
+  opacity:0;pointer-events:none;transition:opacity 1.6s ease, transform 1.6s ease;cursor:pointer}
+#msg.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#msg .lead{font-size:11px;letter-spacing:.38em;color:rgba(255,217,138,.72);margin-bottom:14px}
+#msg .txt{font-family:var(--serif);font-size:clamp(17px,4.4vw,22px);line-height:1.85;color:#fff3d6;text-shadow:0 0 22px rgba(255,200,110,.45);white-space:pre-wrap;word-break:break-word}
+#msg .from{margin-top:16px;font-size:11.5px;letter-spacing:.2em;color:rgba(255,230,180,.55)}
+
+/* 提示小條 */
+#toast{position:fixed;left:50%;bottom:calc(max(92px,env(safe-area-inset-bottom) + 84px));transform:translate(-50%,8px);
+  display:flex;gap:14px;align-items:center;padding:10px 18px;border-radius:999px;font-size:13px;letter-spacing:.12em;color:var(--ink);
+  background:rgba(14,18,48,.62);border:1px solid rgba(160,175,255,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;pointer-events:none;transition:.7s ease;white-space:nowrap;max-width:92vw}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast b{font-family:var(--serif);font-weight:600;color:#cfd6ff}
+#toast button{background:none;border:0;color:var(--light);font:inherit;letter-spacing:.12em;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+
+/* 底層透明輸入框 */
+#light{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(88vw,560px);display:flex;align-items:flex-end;gap:6px;z-index:5;
+  padding:3px 8px 3px 22px;border-radius:26px;
+  background:linear-gradient(180deg,rgba(255,226,170,.075),rgba(255,226,170,.025) 70%,rgba(255,226,170,.05));
+  border:1px solid rgba(255,226,170,.2);
+  backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+  box-shadow:0 0 24px rgba(255,200,110,.1), inset 0 1px 0 rgba(255,244,214,.14), inset 0 0 22px rgba(255,210,130,.05);
+  animation:lamp 7s ease-in-out infinite;transition:border-color .8s}
+@keyframes lamp{
+  0%,100%{box-shadow:0 0 18px rgba(255,200,110,.07), inset 0 1px 0 rgba(255,244,214,.12), inset 0 0 16px rgba(255,210,130,.03)}
+  50%{box-shadow:0 0 46px rgba(255,200,110,.2), inset 0 1px 0 rgba(255,244,214,.2), inset 0 0 32px rgba(255,210,130,.09)}}
+#light:focus-within{border-color:rgba(255,226,170,.38)}
+#light.has{animation-duration:4.5s;border-color:rgba(255,226,170,.42)}
+#light.has textarea{text-shadow:0 0 12px rgba(255,205,120,.85),0 0 30px rgba(255,190,90,.55)}
+#light textarea{flex:1;resize:none;height:44px;max-height:132px;padding:11px 4px;background:transparent;border:0;outline:none;
+  color:#fff1cf;font-family:var(--serif);font-size:16px;line-height:1.6;letter-spacing:.04em;text-align:center;caret-color:var(--light);transition:text-shadow .8s;overflow:hidden}
+#light textarea::placeholder{color:rgba(255,226,170,.56);letter-spacing:.1em}
+#send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--light);font-size:20px;cursor:pointer;opacity:0;transform:scale(.7);pointer-events:none;transition:.45s;text-shadow:0 0 14px rgba(255,200,110,.9)}
+#send.on{opacity:1;transform:none;pointer-events:auto}
+#send:hover{background:rgba(255,217,138,.08)}
+
+/* 紀錄面板 */
+#panel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,4,12,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;transition:opacity .6s ease}
+#panel.show{opacity:1;pointer-events:auto}
+#panel .card{width:min(94vw,640px);max-height:88vh;overflow:auto;padding:28px 26px 22px;border-radius:26px;background:linear-gradient(160deg,rgba(24,30,72,.72),rgba(10,12,32,.82));border:1px solid rgba(160,175,255,.16);box-shadow:0 20px 80px rgba(0,0,0,.5);transform:translateY(14px);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#panel.show .card{transform:none}
+.card h2{margin:0 0 4px;font-family:var(--serif);font-weight:500;font-size:20px;letter-spacing:.3em}
+.card .sub{font-size:12px;color:var(--dim);letter-spacing:.05em;margin-bottom:20px;line-height:1.7}
+.close{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:22px;width:40px;height:40px;cursor:pointer}
+.sec{margin:20px 0 6px;font-size:11.5px;letter-spacing:.34em;color:var(--faint)}
+.insight{font-family:var(--serif);font-size:15px;line-height:1.9;color:#dfe4ff;padding:12px 16px;border-left:2px solid rgba(169,180,255,.5);background:rgba(169,180,255,.06);border-radius:0 12px 12px 0}
+.nums{display:flex;gap:12px}
+.num{flex:1;padding:14px 12px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);text-align:center}
+.num b{display:block;font-family:var(--serif);font-size:28px;font-weight:500}
+.num.lo b{color:var(--low);text-shadow:0 0 18px rgba(150,165,255,.6)}
+.num.li b{color:var(--light);text-shadow:0 0 18px rgba(255,200,110,.6)}
+.num span{font-size:11px;letter-spacing:.24em;color:var(--dim)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:74px;padding-top:6px}
+.bars i{flex:1;background:linear-gradient(to top,rgba(130,145,255,.25),rgba(190,200,255,.95));border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars i.z{background:rgba(255,255,255,.07)}
+.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--faint);letter-spacing:.1em;margin-top:5px}
+.axis.wk span{flex:1;text-align:center}
+.rank{display:flex;flex-direction:column;gap:7px}
+.rank div{display:flex;align-items:center;gap:10px;font-size:13px}
+.rank em{font-style:normal;width:74px;font-family:var(--serif);letter-spacing:.08em}
+.rank s{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.06);text-decoration:none;position:relative;overflow:hidden}
+.rank s u{position:absolute;inset:0 auto 0 0;border-radius:3px;text-decoration:none}
+.rank .lo u{background:linear-gradient(90deg,#6f7cff,#c1c9ff)}
+.rank .li u{background:linear-gradient(90deg,#e9a94a,#ffe3a6)}
+.rank small{width:22px;text-align:right;color:var(--dim)}
+.list{display:flex;flex-direction:column;gap:2px;max-height:230px;overflow:auto;margin-right:-6px;padding-right:6px}
+.item{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;line-height:1.6}
+.item .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px}
+.item .dot.low{background:var(--low);box-shadow:0 0 10px var(--low)}
+.item .dot.light{background:var(--light);box-shadow:0 0 10px var(--light)}
+.item .body{flex:1;min-width:0}
+.item .body p{margin:0;font-family:var(--serif);color:#fff0cc;word-break:break-word;white-space:pre-wrap}
+.item .body span{color:var(--dim);font-size:11.5px;letter-spacing:.06em}
+.item button{flex:none;background:none;border:0;color:var(--faint);cursor:pointer;font-size:15px;padding:2px 6px}
+.item button:hover{color:#ff9fb0}
+.empty{color:var(--faint);font-size:13px;padding:14px 4px;letter-spacing:.1em}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07)}
+.tools button{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--dim);font:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer;transition:.3s}
+.tools button:hover{color:var(--ink);border-color:rgba(160,175,255,.4)}
+.loc{font-size:11.5px;color:var(--faint);margin-top:12px;letter-spacing:.04em;line-height:1.7}
+@media (prefers-reduced-motion:reduce){#hint .big,#light{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="brand">NEBULA · SANCTUARY</div>
+<button id="open" aria-label="星圖紀錄">✧</button>
+
+<div id="hint"><div class="big">輕觸星空</div><div class="sub">把此刻的低潮，交給宇宙</div></div>
+<div id="msg" role="status"></div>
+<div id="toast"></div>
+
+<form id="light" autocomplete="off">
+  <textarea id="ta" rows="1" placeholder="寫下一句會發光的話⋯" maxlength="280" enterkeyhint="send"></textarea>
+  <button id="send" type="submit" aria-label="送出光">✦</button>
+</form>
+
+<div id="panel" aria-hidden="true">
+  <div class="card" style="position:relative">
+    <button class="close" id="close" aria-label="關閉">×</button>
+    <h2>星 圖 紀 錄</h2>
+    <div class="sub">每一顆星都是一個當下。看看低潮常在何時降臨、落進宇宙的哪個角落。</div>
+    <div id="pbody"></div>
+  </div>
+</div>
+<input type="file" id="file" accept="application/json" hidden>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const rad = Math.PI / 180;
+const KEY = 'nebula-sanctuary-v1';
+const LOCKEY = 'nebula-sanctuary-loc';
+
+/* ───────────── 星座資料（名稱、赤經 h、赤緯 °，取星座中心）───────────── */
+const CON = `仙女|And|1.0|38,唧筒|Ant|10.0|-35,天燕|Aps|16.0|-75,寶瓶|Aqr|22.3|-10,天鷹|Aql|19.7|3,天壇|Ara|17.4|-55,白羊|Ari|2.6|20,御夫|Aur|6.0|42,牧夫|Boo|14.7|31,雕具|Cae|4.7|-40,鹿豹|Cam|6.0|70,巨蟹|Cnc|8.6|20,獵犬|CVn|13.1|40,大犬|CMa|6.8|-22,小犬|CMi|7.6|6,摩羯|Cap|21.0|-18,船底|Car|9.0|-63,仙后|Cas|1.0|62,半人馬|Cen|13.0|-47,仙王|Cep|22.0|70,鯨魚|Cet|1.7|-8,蝘蜓|Cha|10.7|-80,圓規|Cir|14.6|-64,天鴿|Col|5.8|-35,后髮|Com|12.8|23,南冕|CrA|18.6|-41,北冕|CrB|15.8|32,烏鴉|Crv|12.4|-18,巨爵|Crt|11.4|-15,南十字|Cru|12.4|-60,天鵝|Cyg|20.6|42,海豚|Del|20.7|14,劍魚|Dor|5.2|-60,天龍|Dra|17.0|65,小馬|Equ|21.2|8,波江|Eri|3.9|-25,天爐|For|2.8|-31,雙子|Gem|7.1|23,天鶴|Gru|22.4|-46,武仙|Her|17.4|27,時鐘|Hor|3.2|-53,長蛇|Hya|11.5|-15,水蛇|Hyi|2.4|-70,印地安|Ind|21.8|-60,蠍虎|Lac|22.5|45,獅子|Leo|10.7|15,小獅|LMi|10.2|33,天兔|Lep|5.5|-19,天秤|Lib|15.2|-15,豺狼|Lup|15.2|-42,天貓|Lyn|8.4|47,天琴|Lyr|18.9|36,山案|Men|5.4|-77,顯微鏡|Mic|20.9|-36,麒麟|Mon|7.0|-3,蒼蠅|Mus|12.6|-70,矩尺|Nor|15.9|-52,南極|Oct|22.0|-85,蛇夫|Oph|17.4|-8,獵戶|Ori|5.6|5,孔雀|Pav|19.7|-66,飛馬|Peg|22.7|20,英仙|Per|3.1|45,鳳凰|Phe|1.0|-48,繪架|Pic|5.7|-53,雙魚|Psc|0.5|10,南魚|PsA|22.2|-30,船尾|Pup|7.8|-32,羅盤|Pyx|8.9|-28,網罟|Ret|3.9|-60,天箭|Sge|19.7|18,人馬|Sgr|19.0|-28,天蠍|Sco|16.9|-30,玉夫|Scl|0.5|-33,盾牌|Sct|18.7|-10,巨蛇|Ser|17.0|2,六分儀|Sex|10.2|0,金牛|Tau|4.7|17,望遠鏡|Tel|19.3|-51,三角|Tri|2.1|32,南三角|TrA|16.0|-65,杜鵑|Tuc|23.8|-65,大熊|UMa|11.3|55,小熊|UMi|15.0|77,船帆|Vel|9.0|-47,室女|Vir|13.3|-4,飛魚|Vol|7.8|-70,狐狸|Vul|20.2|24`
+  .split(',').map(s => { const [n, a, h, d] = s.split('|'); return { n: n + '座', abbr: a, ra: +h * 15, dec: +d }; });
+
+/* 著名的星系／星雲（用來替那個方位加上更詩意的名字，並在星空中發出微光）*/
+const DSO = [
+  ['仙女座大星系', 0.71, 41.3, 3.0, [175,160,255]],
+  ['三角座星系', 1.56, 30.7, 1.2, [160,190,255]],
+  ['昴宿星團', 3.79, 24.1, 2.0, [150,200,255]],
+  ['英仙座雙星團', 2.35, 57.1, 1.2, [200,210,255]],
+  ['蟹狀星雲', 5.58, 22.0, 0.6, [255,170,150]],
+  ['獵戶座大星雲', 5.59, -5.4, 1.5, [255,150,190]],
+  ['雪茄星系', 9.93, 69.7, 0.8, [255,190,150]],
+  ['漩渦星系', 13.5, 47.2, 0.9, [170,190,255]],
+  ['風車星系', 14.05, 54.3, 1.2, [190,200,255]],
+  ['武仙座球狀星團', 16.7, 36.5, 1.0, [255,225,170]],
+  ['環狀星雲', 18.89, 33.0, 0.5, [150,230,230]],
+  ['北美洲星雲', 20.98, 44.3, 2.5, [255,140,170]],
+  ['面紗星雲', 20.76, 30.7, 2.0, [150,170,255]],
+  ['玫瑰星雲', 6.5, 5.0, 1.6, [255,130,160]],
+  ['銀河中心', 17.76, -29.0, 3.0, [255,210,160]],
+  ['大麥哲倫雲', 5.39, -69.8, 5.0, [190,205,255]],
+  ['小麥哲倫雲', 0.88, -72.8, 3.0, [190,205,255]],
+].map(([n, h, d, s, c]) => ({ n, ra: h * 15, dec: d, size: s, c }));
+
+/* ───────────── 天文計算 ───────────── */
+const jd = d => d / 86400000 + 2440587.5;
+const lstDeg = (ms, lon) => {
+  const D = jd(ms) - 2451545.0;
+  return (((280.46061837 + 360.98564736629 * D + lon) % 360) + 360) % 360;
+};
+/* 面向「正北」(方位角 0)、仰角 alt 度時，天空中被注視的點 */
+function northPoint(ms, lat, lon, alt) {
+  const h = alt * rad, p = lat * rad;
+  const sd = Math.sin(p) * Math.sin(h) + Math.cos(p) * Math.cos(h);
+  const dec = Math.asin(Math.max(-1, Math.min(1, sd)));
+  const ha = Math.atan2(0, Math.sin(h) * Math.cos(p) - Math.cos(h) * Math.sin(p)); // 0 或 π
+  const ra = (((lstDeg(ms, lon) - ha / rad) % 360) + 360) % 360;
+  return { ra, dec: dec / rad };
+}
+const vec = (ra, dec) => [Math.cos(dec * rad) * Math.cos(ra * rad), Math.cos(dec * rad) * Math.sin(ra * rad), Math.sin(dec * rad)];
+const sep = (a, b) => { const u = vec(a.ra, a.dec), v = vec(b.ra, b.dec); return Math.acos(Math.max(-1, Math.min(1, u[0]*v[0] + u[1]*v[1] + u[2]*v[2]))) / rad; };
+function nearest(list, pt) {
+  let best = null, bs = 1e9;
+  for (const c of list) { const s = sep(c, pt); if (s < bs) { bs = s; best = c; } }
+  return { item: best, sep: bs };
+}
+function galToEq(l, b) { // 銀經緯 → 赤經緯（度）
+  const aG = 192.85948 * rad, dG = 27.12825 * rad, th = 122.93192 * rad;
+  l *= rad; b *= rad;
+  const sd = Math.sin(b) * Math.sin(dG) + Math.cos(b) * Math.cos(dG) * Math.cos(th - l);
+  const dec = Math.asin(sd);
+  const ra = aG + Math.atan2(Math.cos(b) * Math.sin(th - l), Math.sin(b) * Math.cos(dG) - Math.cos(b) * Math.sin(dG) * Math.cos(th - l));
+  return { ra: (((ra / rad) % 360) + 360) % 360, dec: dec / rad };
+}
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+/* ───────────── 資料 ───────────── */
+let records = [];
+try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { records = []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(records)); } catch {} };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+let loc = null;
+try { loc = JSON.parse(localStorage.getItem(LOCKEY) || 'null'); } catch {}
+const fallbackLoc = () => ({ lat: 25.03, lon: 121.56, src: '預設（台北）' });
+let locPromise = null;
+function ensureLoc(force) {
+  if (locPromise && !force) return locPromise;
+  locPromise = new Promise(res => {
+    if (loc && !force) return res(loc);
+    const done = l => { loc = l; try { localStorage.setItem(LOCKEY, JSON.stringify(l)); } catch {} res(l); };
+    if (!navigator.geolocation) return done(loc || fallbackLoc());
+    let settled = false;
+    const t = setTimeout(() => { if (!settled) { settled = true; done(loc || fallbackLoc()); } }, 4500);
+    navigator.geolocation.getCurrentPosition(
+      p => { if (settled) return; settled = true; clearTimeout(t); done({ lat: p.coords.latitude, lon: p.coords.longitude, src: 'GPS' }); },
+      () => { if (settled) return; settled = true; clearTimeout(t); done(loc || fallbackLoc()); },
+      { timeout: 4000, maximumAge: 3600000 }
+    );
+  });
+  return locPromise;
+}
+
+function makeRecord(type, text, l) {
+  const now = Date.now();
+  const d = new Date(now), hr = d.getHours() + d.getMinutes() / 60;
+  const alt = 40 + 30 * Math.cos(2 * Math.PI * (hr - 16) / 24);   // 抬頭望向正北：仰角隨一天的時刻平滑起伏，凌晨 4 點最低(10°)、下午 4 點最高(70°)
+  const p = northPoint(now, l.lat, l.lon, alt);
+  const con = nearest(CON, p).item;
+  const dso = nearest(DSO, p);
+  return {
+    id: uid(), type, t: now, text: text || undefined,
+    ra: +p.ra.toFixed(3), dec: +p.dec.toFixed(3), alt: +alt.toFixed(1),
+    con: con.n, abbr: con.abbr,
+    dso: dso.sep < 12 ? dso.item.n : undefined,
+    lat: +l.lat.toFixed(3), lon: +l.lon.toFixed(3), locSrc: l.src,
+  };
+}
+const fmt = ms => new Date(ms).toLocaleString('zh-TW', { hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const place = r => r.con + (r.dso ? '・' + r.dso : '');
+
+/* ───────────── 畫布 ───────────── */
+const cv = $('#sky'), ctx = cv.getContext('2d');
+let W, H, dpr, cx, cy, pxd;
+let bgStars = [], dust = [], glows = [];
+const sprites = {};
+function sprite(name, rgb) {
+  const s = 128, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+  gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.18, `rgba(${rgb},.55)`); gr.addColorStop(.5, `rgba(${rgb},.12)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, s, s); sprites[name] = c;
+}
+sprite('low', '170,182,255'); sprite('light', '255,214,140'); sprite('white', '255,255,255');
+sprite('nebula', '255,255,255');
+
+function genSky() {
+  bgStars = []; dust = []; glows = [];
+  const sMin = Math.sin(-12 * rad);
+  for (let i = 0; i < 520; i++) {
+    const dec = Math.asin(sMin + Math.random() * (1 - sMin)) / rad;
+    bgStars.push({ ra: Math.random() * 360, dec, m: Math.pow(Math.random(), 3), ph: Math.random() * 6.28, sp: .6 + Math.random() * 1.8, hue: Math.random() });
+  }
+  for (let i = 0; i < 700; i++) { // 銀河中的恆星
+    const p = galToEq(Math.random() * 360, gauss() * 9);
+    if (p.dec < -12) continue;
+    bgStars.push({ ra: p.ra, dec: p.dec, m: Math.pow(Math.random(), 2.4) * .8, ph: Math.random() * 6.28, sp: .5 + Math.random() * 1.5, hue: Math.random() });
+  }
+  for (let i = 0; i < 2600; i++) {
+    const p = galToEq(Math.random() * 360, gauss() * 6.5);
+    if (p.dec > -10) dust.push({ ra: p.ra, dec: p.dec, a: .03 + Math.random() * .1 });
+  }
+  for (let i = 0; i < 90; i++) {
+    const p = galToEq(Math.random() * 360, gauss() * 5);
+    if (p.dec > -10) glows.push({ ra: p.ra, dec: p.dec, r: 5 + Math.random() * 9, a: .018 + Math.random() * .03, c: Math.random() < .5 ? '170,185,255' : '200,170,255' });
+  }
+}
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx = W / 2; cy = H * 0.46; pxd = 0.5 * Math.min(W, H) / 38;
+}
+addEventListener('resize', resize); resize(); genSky();
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPIN = reduce ? 0.01 : 0.085;                  // 度／秒：星空緩緩繞著北極星旋轉
+let baseLST = lstDeg(Date.now(), (loc || fallbackLoc()).lon);
+let lst = baseLST;
+function proj(ra, dec) {
+  const r = (90 - dec) * pxd, a = (ra - lst) * rad;
+  return { x: cx + r * Math.sin(a), y: cy - r * Math.cos(a) };
+}
+function keepIn(p, m = 36) {  // 讓星星留在可視範圍內
+  const dx = p.x - cx, dy = p.y - cy;
+  const kx = Math.abs(dx) > 1 ? (W / 2 - m) / Math.abs(dx) : 1, ky = Math.abs(dy) > 1 ? Math.min(cy - m, H - cy - m - 70) / Math.abs(dy) : 1;
+  const k = Math.min(1, kx, ky); return k < 1 ? { x: cx + dx * k, y: cy + dy * k } : p;
+}
+const starPos = r => keepIn(proj(r.ra, r.dec));
+
+/* ───────────── 動態物件 ───────────── */
+const orbs = [], parts = [], ripples = [];
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const shown = new Set(records.map(r => r.id)); // 已抵達星空的紀錄
+const born = new Map();
+
+function spawnOrb(kind, x, y, work) {
+  const o = { kind, x, y, sx: x, sy: y, t0: performance.now(), phase: 'gather', rec: null, p: 0 };
+  orbs.push(o);
+  work(o);
+  return o;
+}
+function launch(o, rec, onArrive) {
+  o.rec = rec; o.onArrive = onArrive;
+}
+
+function drawGlow(name, x, y, r, a) {
+  ctx.globalAlpha = Math.max(0, Math.min(1, a));
+  ctx.drawImage(sprites[name], x - r, y - r, r * 2, r * 2);
+}
+
+function frame(ts) {
+  const t = ts / 1000;
+  lst = baseLST + t * SPIN;
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+
+  /* 銀河光暈 */
+  for (const g of glows) {
+    const p = proj(g.ra, g.dec); const r = g.r * pxd;
+    if (p.x < -r || p.x > W + r || p.y < -r || p.y > H + r) continue;
+    ctx.globalAlpha = g.a; ctx.fillStyle = `rgb(${g.c})`;
+    const s = sprites.nebula; ctx.drawImage(s, p.x - r, p.y - r, r * 2, r * 2);
+    ctx.globalAlpha = g.a * .9; ctx.globalCompositeOperation = 'lighter';
+  }
+  /* 星系與星雲 */
+  for (const d of DSO) {
+    const p = proj(d.ra, d.dec); const r = Math.max(14, d.size * pxd * 3.2);
+    if (p.x < -r || p.x > W + r || p.y < -r || p.y > H + r) continue;
+    if (!sprites['d' + d.n]) sprite('d' + d.n, d.c.join(','));
+    drawGlow('d' + d.n, p.x, p.y, r, .38);
+  }
+  /* 銀河塵 */
+  ctx.fillStyle = 'rgb(190,200,255)';
+  for (const s of dust) {
+    const p = proj(s.ra, s.dec);
+    if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
+    ctx.globalAlpha = s.a; ctx.fillRect(p.x, p.y, 1.2, 1.2);
+  }
+  /* 背景恆星 */
+  for (const s of bgStars) {
+    const p = proj(s.ra, s.dec);
+    if (p.x < -4 || p.x > W + 4 || p.y < -4 || p.y > H + 4) continue;
+    const tw = .6 + .4 * Math.sin(t * s.sp + s.ph);
+    const sz = .5 + s.m * 1.5;
+    ctx.globalAlpha = (.25 + s.m * .75) * tw;
+    ctx.fillStyle = s.hue < .2 ? '#ffe6c8' : s.hue < .75 ? '#ffffff' : '#c8d8ff';
+    ctx.beginPath(); ctx.arc(p.x, p.y, sz, 0, 6.283); ctx.fill();
+    if (s.m > .82) drawGlow('white', p.x, p.y, sz * 5, .22 * tw);
+  }
+  /* 北極星 */
+  { const p = proj(37.95, 89.26); drawGlow('white', p.x, p.y, 9, .7); ctx.globalAlpha = .9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 6.283); ctx.fill(); }
+
+  ctx.globalCompositeOperation = 'source-over';
+  /* 緯度圈 */
+  ctx.lineWidth = 1; ctx.setLineDash([2, 7]); ctx.strokeStyle = 'rgba(160,175,255,.08)';
+  for (const d of [80, 60, 40]) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(cx, cy, (90 - d) * pxd, 0, 6.283); ctx.stroke(); }
+  ctx.setLineDash([]);
+
+  /* 星座名（有紀錄的較亮）*/
+  const has = new Map();
+  for (const r of records) if (shown.has(r.id)) has.set(r.con, (has.get(r.con) || 0) + 1);
+  ctx.textAlign = 'center'; ctx.font = '11px "Noto Serif TC","Songti TC",serif';
+  for (const c of CON) {
+    if (c.dec < 18) continue;
+    const p = proj(c.ra, c.dec);
+    if (p.x < 30 || p.x > W - 30 || p.y < 30 || p.y > H - 90) continue;
+    const n = has.get(c.n);
+    ctx.globalAlpha = n ? .55 : .16; ctx.fillStyle = n ? '#dfe4ff' : '#aab4e8';
+    ctx.fillText(c.n, p.x, p.y + 4);
+  }
+  for (const d of DSO) {
+    if (d.dec < 15) continue; const p = proj(d.ra, d.dec);
+    if (p.x < 30 || p.x > W - 30 || p.y < 30 || p.y > H - 90) continue;
+    ctx.globalAlpha = .2; ctx.fillStyle = '#d6c8ff'; ctx.font = 'italic 10px "Noto Serif TC",serif'; ctx.fillText(d.n, p.x, p.y + Math.max(16, d.size * pxd * 1.6));
+  }
+
+  /* 使用者的星星 */
+  ctx.globalCompositeOperation = 'lighter';
+  const now = performance.now();
+  for (const r of records) {
+    if (!shown.has(r.id)) continue;
+    const p = starPos(r), low = r.type === 'low';
+    let k = 1; const b = born.get(r.id); if (b) { k = Math.min(1, (now - b) / 1800); if (k >= 1) born.delete(r.id); }
+    const tw = .7 + .3 * Math.sin(t * (low ? 1.3 : .9) + (r.t % 97));
+    const sz = (low ? 7 : 10) * (0.4 + 0.6 * ease(k)) * (1 + (1 - k) * 1.4);
+    drawGlow(low ? 'low' : 'light', p.x, p.y, sz * 3.2, (low ? .55 : .75) * tw);
+    ctx.globalAlpha = Math.min(1, .55 + .45 * tw) * k; ctx.fillStyle = low ? '#e4e8ff' : '#fff6dc';
+    ctx.beginPath(); ctx.arc(p.x, p.y, low ? 1.7 : 2.3, 0, 6.283); ctx.fill();
+    if (!low) { // 光星球的四芒
+      ctx.globalAlpha = .35 * tw * k; ctx.strokeStyle = '#ffeab8'; ctx.lineWidth = 1;
+      const L = sz * 2.1; ctx.beginPath(); ctx.moveTo(p.x - L, p.y); ctx.lineTo(p.x + L, p.y); ctx.moveTo(p.x, p.y - L); ctx.lineTo(p.x, p.y + L); ctx.stroke();
+    }
+  }
+
+  /* 粒子 */
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i]; const age = (now - q.t0) / q.dur;
+    if (age >= 1) { parts.splice(i, 1); continue; }
+    let x, y;
+    if (q.orb) { const e = ease(age); x = q.orb.x + Math.cos(q.ang) * q.d * (1 - e); y = q.orb.y + Math.sin(q.ang) * q.d * (1 - e); }
+    else { x = q.x + q.vx * age * q.dur / 1000; y = q.y + q.vy * age * q.dur / 1000; }
+    ctx.globalAlpha = (q.orb ? Math.sin(age * Math.PI) : (1 - age)) * q.a;
+    ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(x, y, q.s * (q.orb ? 1 - age * .5 : 1 - age * .6), 0, 6.283); ctx.fill();
+  }
+
+  /* 光球 */
+  for (let i = orbs.length - 1; i >= 0; i--) {
+    const o = orbs[i], low = o.kind === 'low';
+    if (o.phase === 'gather') {
+      const age = now - o.t0;
+      const g = Math.min(1, age / 700);
+      o.p = 0;
+      const R = (low ? 20 : 12) * (.35 + .65 * ease(g)) * (1 + .08 * Math.sin(age / 120));
+      if (low) { // 吸納：暗沉的球體
+        drawGlow('low', o.x, o.y, R * 3.4, .45);
+        ctx.globalCompositeOperation = 'source-over';
+        const gr = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, R); gr.addColorStop(0, 'rgba(18,16,42,.95)'); gr.addColorStop(.7, 'rgba(70,66,128,.7)'); gr.addColorStop(1, 'rgba(150,150,230,.0)');
+        ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(o.x, o.y, R, 0, 6.283); ctx.fill(); ctx.globalCompositeOperation = 'lighter';
+        if (Math.random() < .9) parts.push({ orb: o, ang: Math.random() * 6.283, d: 50 + Math.random() * 70, t0: now, dur: 650, s: 1 + Math.random() * 1.6, a: .9, col: '#aab2ff' });
+      } else {
+        drawGlow('light', o.x, o.y, R * 4, .8); drawGlow('white', o.x, o.y, R * .9, .9);
+        if (Math.random() < .6) parts.push({ x: o.x + (Math.random() - .5) * 26, y: o.y + (Math.random() - .5) * 8, vx: (Math.random() - .5) * 12, vy: -20 - Math.random() * 30, t0: now, dur: 900, s: 1 + Math.random() * 1.4, a: .8, col: '#ffe0a0' });
+      }
+      if (o.rec && age > (low ? 900 : 500)) { o.phase = 'fly'; o.t1 = now; o.sx = o.x; o.sy = o.y; }
+    } else {
+      const dur = low ? 2600 : 2800, k = Math.min(1, (now - o.t1) / dur), e = ease(k);
+      const tg = starPos(o.rec);
+      const mx = (o.sx + tg.x) / 2, my = (o.sy + tg.y) / 2;
+      const dx = tg.x - o.sx, dy = tg.y - o.sy, L = Math.hypot(dx, dy) || 1;
+      const bend = (low ? 1 : -1) * L * .28;
+      const qx = mx - dy / L * bend, qy = my + dx / L * bend;
+      o.x = (1 - e) * (1 - e) * o.sx + 2 * (1 - e) * e * qx + e * e * tg.x;
+      o.y = (1 - e) * (1 - e) * o.sy + 2 * (1 - e) * e * qy + e * e * tg.y;
+      const R = lerp(low ? 18 : 11, low ? 7 : 10, e);
+      const col = low ? sprites.low : sprites.light;
+      ctx.globalAlpha = 1; drawGlow(low ? 'low' : 'light', o.x, o.y, R * 3.2, .5 + .5 * e);
+      ctx.globalAlpha = .6 + .4 * e; ctx.fillStyle = low ? '#e4e8ff' : '#fff6dc'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.6 + (1 - e) * 4, 0, 6.283); ctx.fill();
+      parts.push({ x: o.x, y: o.y, vx: (Math.random() - .5) * 8, vy: (Math.random() - .5) * 8, t0: now, dur: 1100, s: 1 + Math.random() * 1.5, a: .7, col: low ? '#b8c0ff' : '#ffdca0' });
+      if (k >= 1) {
+        shown.add(o.rec.id); born.set(o.rec.id, now);
+        ripples.push({ x: tg.x, y: tg.y, t0: now, low });
+        orbs.splice(i, 1);
+        o.onArrive && o.onArrive();
+      }
+    }
+  }
+  /* 漣漪 */
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const q = ripples[i], age = (now - q.t0) / 1800;
+    if (age >= 1) { ripples.splice(i, 1); continue; }
+    ctx.globalAlpha = (1 - age) * .55; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = q.low ? '#aab4ff' : '#ffd98a';
+    ctx.beginPath(); ctx.arc(q.x, q.y, 6 + ease(age) * 70, 0, 6.283); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ───────────── 介面小工具 ───────────── */
+const hint = $('#hint'), msg = $('#msg'), toast = $('#toast'), ta = $('#ta'), send = $('#send');
+function hideHint() { hint.classList.add('gone'); }
+if (records.length) {
+  hint.querySelector('.big').textContent = '星河仍在';
+  hint.querySelector('.sub').textContent = `已收下 ${records.filter(r => r.type === 'low').length} 顆低潮・${records.filter(r => r.type === 'light').length} 道光`;
+  setTimeout(hideHint, 4200);
+}
+let toastTimer;
+function showToast(html, ms = 6000, undo) {
+  toast.innerHTML = html + (undo ? '<button type="button" id="undo">撤銷</button>' : '');
+  toast.classList.add('show');
+  if (undo) $('#undo').onclick = () => { undo(); toast.classList.remove('show'); };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
+}
+let msgTimer;
+function showMsg(r, lead) {
+  msg.innerHTML = '';
+  const a = document.createElement('div'); a.className = 'lead'; a.textContent = lead;
+  const b = document.createElement('div'); b.className = 'txt'; b.textContent = r.text;
+  const c = document.createElement('div'); c.className = 'from';
+  c.textContent = `— ${new Date(r.t).toLocaleDateString('zh-TW')} 寄存於 ${place(r)}`;
+  msg.append(a, b, c); msg.classList.add('show');
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => msg.classList.remove('show'), Math.min(22000, 8000 + r.text.length * 160));
+}
+msg.onclick = () => msg.classList.remove('show');
+
+/* 找對應的光：只有同星座曾存過光才會出現，否則靜靜吸收 */
+const recentShown = [];
+function findLight(low) {
+  const pool = records.filter(r => r.type === 'light' && r.id !== low.id && r.con === low.con);
+  if (!pool.length) return null;
+  const fresh = pool.filter(r => !recentShown.includes(r.id));
+  const a = fresh.length ? fresh : pool;
+  return a[Math.floor(Math.random() * a.length)];
+}
+
+/* ───────────── 低潮：點擊星空 ───────────── */
+let lastTap = 0;
+cv.addEventListener('pointerdown', e => {
+  if (document.activeElement === ta) { ta.blur(); return; }
+  if (panel.classList.contains('show')) return;
+  const n = performance.now(); if (n - lastTap < 700) return; lastTap = n;
+  hideHint(); msg.classList.remove('show');
+  const x = e.clientX, y = e.clientY;
+  const loc0 = ensureLoc();
+  const orb = spawnOrb('low', x, y, () => {});
+  loc0.then(l => {
+    const rec = makeRecord('low', null, l);
+    records.push(rec); save();
+    launch(orb, rec, () => {
+      showToast(`低潮化為星光，落在 <b>${place(rec)}</b>`, 6500, () => {
+        records = records.filter(r => r.id !== rec.id); shown.delete(rec.id); save();
+      });
+      const hit = findLight(rec);
+      if (hit) {
+        recentShown.push(hit.id); if (recentShown.length > 6) recentShown.shift();
+        setTimeout(() => showMsg(hit, '你曾在這片星域，留下一道光'), 900);
+      }
+    });
+  });
+});
+
+/* ───────────── 正能量：底層輸入框 ───────────── */
+function autosize() { ta.style.height = '44px'; ta.style.height = Math.min(132, ta.scrollHeight) + 'px'; ta.style.overflow = ta.scrollHeight > 132 ? 'auto' : 'hidden'; const on = ta.value.trim().length > 0; send.classList.toggle('on', on); $('#light').classList.toggle('has', on); }
+ta.addEventListener('input', autosize);
+ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#light').requestSubmit(); } });
+$('#light').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = ta.value.trim(); if (!text) return;
+  ta.value = ''; autosize(); ta.blur(); hideHint();
+  const rc = ta.getBoundingClientRect();
+  const orb = spawnOrb('light', rc.left + rc.width / 2, rc.top + 10, () => {});
+  ensureLoc().then(l => {
+    const rec = makeRecord('light', text, l);
+    records.push(rec); save();
+    launch(orb, rec, () => showToast(`這道光寄存在 <b>${place(rec)}</b>`, 5000));
+  });
+});
+
+/* ───────────── 星圖紀錄面板 ───────────── */
+const panel = $('#panel'), pbody = $('#pbody');
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function renderPanel() {
+  const lows = records.filter(r => r.type === 'low'), lights = records.filter(r => r.type === 'light');
+  const hours = Array(24).fill(0), wk = Array(7).fill(0), cl = {}, cg = {};
+  lows.forEach(r => { const d = new Date(r.t); hours[d.getHours()]++; wk[d.getDay()]++; cl[r.con] = (cl[r.con] || 0) + 1; });
+  lights.forEach(r => { cg[r.con] = (cg[r.con] || 0) + 1; });
+  let insight = '多留下幾顆星，這裡就會慢慢看見你的低潮規律。';
+  if (lows.length >= 3) {
+    let bi = 0, bv = -1; for (let i = 0; i < 24; i++) { const v = hours[i] + hours[(i + 1) % 24] + hours[(i + 2) % 24]; if (v > bv) { bv = v; bi = i; } }
+    const wd = '日一二三四五六'; const bw = wk.indexOf(Math.max(...wk));
+    const top = Object.entries(cl).sort((a, b) => b[1] - a[1])[0];
+    insight = `低潮最常在 ${String(bi).padStart(2, '0')}:00–${String((bi + 3) % 24).padStart(2, '0')}:00 之間來訪，週${wd[bw]}最多；它們多半被收進「${top[0]}」的方向。`;
+  }
+  const max = Math.max(1, ...hours), maxw = Math.max(1, ...wk);
+  const rank = (o, cls) => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5); const m = e.length ? e[0][1] : 1;
+    return e.length ? `<div class="rank">${e.map(([k, v]) => `<div class="${cls}"><em>${esc(k)}</em><s><u style="width:${v / m * 100}%"></u></s><small>${v}</small></div>`).join('')}</div>` : '<div class="empty">尚無紀錄</div>'; };
+  const items = [...records].sort((a, b) => b.t - a.t).slice(0, 60);
+  pbody.innerHTML = `
+    <div class="nums"><div class="num lo"><b>${lows.length}</b><span>低潮星</span></div><div class="num li"><b>${lights.length}</b><span>光星</span></div></div>
+    <div class="sec">規 律</div><div class="insight">${esc(insight)}</div>
+    <div class="sec">低潮的時刻（0–23 時）</div>
+    <div class="bars">${hours.map(v => `<i class="${v ? '' : 'z'}" style="height:${v ? 8 + v / max * 92 : 3}%" title="${v}"></i>`).join('')}</div>
+    <div class="axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+    <div class="sec">低潮的星期</div>
+    <div class="bars">${wk.map(v => `<i class="${v ? '' : 'z'}" style="height:${v ? 8 + v / maxw * 92 : 3}%"></i>`).join('')}</div>
+    <div class="axis wk">${[...'日一二三四五六'].map(c => `<span>${c}</span>`).join('')}</div>
+    <div class="sec">低潮落入的星域</div>${rank(cl, 'lo')}
+    <div class="sec">光存放的星域</div>${rank(cg, 'li')}
+    <div class="sec">時 間 軸</div>
+    <div class="list">${items.length ? items.map(r => `<div class="item"><span class="dot ${r.type}"></span><div class="body">${r.text ? `<p>${esc(r.text)}</p>` : ''}<span>${esc(fmt(r.t))}　${esc(place(r))}</span></div><button data-id="${r.id}" title="刪除">✕</button></div>`).join('') : '<div class="empty">星空還很安靜。</div>'}</div>
+    <div class="tools"><button id="exp">匯出備份</button><button id="imp">匯入備份</button><button id="relo">更新位置</button></div>
+    <div class="loc">觀測位置：${loc ? `${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}°（${esc(loc.src)}）` : '尚未取得'}<br>資料只存在這台裝置的瀏覽器中。</div>`;
+  pbody.querySelectorAll('.item button').forEach(b => b.onclick = () => { const id = b.dataset.id; records = records.filter(r => r.id !== id); shown.delete(id); save(); renderPanel(); });
+  $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(records, null, 1)], { type: 'application/json' })); a.download = `nebula-sanctuary-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  $('#imp').onclick = () => $('#file').click();
+  $('#relo').onclick = () => { $('#relo').textContent = '定位中⋯'; ensureLoc(true).then(() => renderPanel()); };
+}
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { const arr = JSON.parse(t); const ids = new Set(records.map(r => r.id));
+    arr.filter(r => r && r.id && !ids.has(r.id) && (r.type === 'low' || r.type === 'light') && isFinite(r.ra) && isFinite(r.dec)).forEach(r => { records.push(r); shown.add(r.id); });
+    save(); renderPanel(); }).catch(() => showToast('匯入失敗：檔案格式不正確', 3000)).finally(() => { e.target.value = ''; });
+};
+const openPanel = () => { renderPanel(); panel.classList.add('show'); panel.setAttribute('aria-hidden', 'false'); };
+const closePanel = () => { panel.classList.remove('show'); panel.setAttribute('aria-hidden', 'true'); };
+$('#open').onclick = openPanel; $('#close').onclick = closePanel;
+panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+})();
+</script>
+</body>
+</html>
