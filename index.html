@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-bLYBeo1OiM3/VyF6NrVxM/c1YzYnQ3myUGWrajTWkIw=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-i60AJH8nj+cU2OF7tfNWBiBFz+1Tb2XPviBcVuPzJVs=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -33,7 +33,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   border-bottom:1px solid rgba(196,206,255,.2);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 10px 32px rgba(3,4,12,.32)}
 #bar::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(235,240,255,.38) 30%,rgba(235,240,255,.38) 70%,transparent);pointer-events:none}
-#brand{display:flex;align-items:center;gap:.9em;height:40px;padding:0 10px;margin-left:2px;background:none;border:0;border-radius:999px;cursor:pointer;
+#brand{display:flex;align-items:center;gap:.9em;height:40px;white-space:nowrap;flex-shrink:0;padding:0 10px;margin-left:2px;background:none;border:0;border-radius:999px;cursor:pointer;
   font-family:var(--serif);font-size:12px;letter-spacing:.42em;color:var(--dim);transition:color .4s,background .4s;user-select:none}
 #brand i{font-style:normal;letter-spacing:0;font-size:11px;color:var(--light);opacity:.75;animation:twinkle 3.6s ease-in-out infinite}
 @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
@@ -48,6 +48,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @keyframes openPulse{0%,100%{box-shadow:0 0 10px rgba(150,165,255,.1)}50%{box-shadow:0 0 26px rgba(150,165,255,.42);border-color:rgba(190,200,255,.6)}}
 #open.needs::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--light);box-shadow:0 0 8px var(--light)}
 @media (max-width:400px){#brand{font-size:11px;letter-spacing:.28em;padding:0 6px}}
+@media (max-width:340px){#brand{letter-spacing:.14em;gap:.5em;padding:0 4px}#open{padding:0 12px 0 10px;letter-spacing:.08em}}
 #tip{position:fixed;top:calc(var(--bar) + env(safe-area-inset-top) + 8px);right:16px;padding:8px 14px;border-radius:14px;font-size:12px;letter-spacing:.1em;color:var(--ink);
   background:rgba(18,24,60,.7);border:1px solid rgba(169,180,255,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transform:translateY(-4px);transition:.8s;pointer-events:none}
 #tip.show{opacity:1;transform:none}
@@ -64,7 +65,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hint.gone{opacity:0}
 
 /* 暖心訊息 */
-#msg{position:fixed;left:50%;top:15%;transform:translate(-50%,10px);width:min(86vw,520px);text-align:center;padding:26px 28px 22px;border-radius:22px;
+#msg{position:fixed;left:50%;top:max(15%, calc(var(--bar) + env(safe-area-inset-top) + 12px));transform:translate(-50%,10px);width:min(86vw,520px);text-align:center;padding:26px 28px 22px;border-radius:22px;
   background:radial-gradient(120% 140% at 50% 0%,rgba(255,217,138,.16),rgba(255,217,138,.04) 60%,rgba(10,12,30,.35));
   border:1px solid rgba(255,217,138,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 0 60px rgba(255,200,110,.14), inset 0 0 30px rgba(255,217,138,.05);
@@ -203,7 +204,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <div id="pbody"></div>
   </div>
 </div>
-<div id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" aria-hidden="true">
+<div id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" aria-hidden="true" inert>
   <div class="card">
     <button class="close" id="storyClose" type="button" aria-label="關閉">×</button>
     <h2 id="storyTitle">靜 謐 星 河</h2>
@@ -368,7 +369,7 @@ const place = r => r.con + (r.dso ? '・' + r.dso : '');
 
 /* ───────────── 畫布 ───────────── */
 const cv = $('#sky'), ctx = cv.getContext('2d');
-let W, H, dpr, cx, cy, pxd;
+let W, H, dpr, cx, cy, pxd, topY = 72;   // topY：橫幅下緣再留 16px（含瀏海的 safe-area），星星與標籤不進到橫幅底下
 let bgStars = [], dust = [], glows = [];
 const sprites = {};
 function sprite(name, rgb) {
@@ -405,6 +406,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx = W / 2; cy = H * 0.46; pxd = 0.5 * Math.min(W, H) / 38;
+  topY = document.getElementById('bar').getBoundingClientRect().bottom + 16;
 }
 addEventListener('resize', resize); resize(); genSky();
 
@@ -418,7 +420,7 @@ function proj(ra, dec) {
 }
 function keepIn(p, m = 36) {  // 讓星星留在可視範圍內
   const dx = p.x - cx, dy = p.y - cy;
-  const kx = Math.abs(dx) > 1 ? (W / 2 - m) / Math.abs(dx) : 1, ky = Math.abs(dy) > 1 ? Math.min(cy - 72, H - cy - m - 70) / Math.abs(dy) : 1;
+  const kx = Math.abs(dx) > 1 ? (W / 2 - m) / Math.abs(dx) : 1, ky = Math.abs(dy) > 1 ? Math.min(cy - topY, H - cy - m - 70) / Math.abs(dy) : 1;
   const k = Math.min(1, kx, ky); return k < 1 ? { x: cx + dx * k, y: cy + dy * k } : p;
 }
 const starPos = r => keepIn(proj(r.ra, r.dec));
@@ -500,14 +502,14 @@ function frame(ts) {
   for (const c of CON) {
     if (c.dec < 18) continue;
     const p = proj(c.ra, c.dec);
-    if (p.x < 30 || p.x > W - 30 || p.y < 72 || p.y > H - 90) continue;
+    if (p.x < 30 || p.x > W - 30 || p.y < topY || p.y > H - 90) continue;
     const n = has.get(c.n);
     ctx.globalAlpha = n ? .55 : .16; ctx.fillStyle = n ? '#dfe4ff' : '#aab4e8';
     ctx.fillText(c.n, p.x, p.y + 4);
   }
   for (const d of DSO) {
     if (d.dec < 15) continue; const p = proj(d.ra, d.dec);
-    if (p.x < 30 || p.x > W - 30 || p.y < 72 || p.y > H - 90) continue;
+    if (p.x < 30 || p.x > W - 30 || p.y < topY || p.y > H - 90) continue;
     ctx.globalAlpha = .2; ctx.fillStyle = '#d6c8ff'; ctx.font = 'italic 10px "Noto Serif TC",serif'; ctx.fillText(d.n, p.x, p.y + Math.max(16, d.size * pxd * 1.6));
   }
 
@@ -845,10 +847,18 @@ const openPanel = () => { if (!seenPanel) { seenPanel = true; try { localStorage
 const closePanel = () => { panel.classList.remove('show'); panel.setAttribute('aria-hidden', 'true'); };
 $('#open').onclick = openPanel; $('#close').onclick = closePanel;
 const story = $('#story'), storyClose = $('#storyClose'), brand = $('#brand');
-const openStory = () => { story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.card').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
-const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); brand.focus({ preventScroll: true }); };
+const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.card').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
+const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); story.inert = true; brand.focus({ preventScroll: true }); };
 brand.onclick = openStory; storyClose.onclick = closeStory;
 story.addEventListener('pointerdown', e => { if (e.target === story) closeStory(); });
+// 故事面板開著時，Tab 只在面板內循環（aria-modal 的承諾）
+story.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const f = [...story.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')]; if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); closeStory(); } });
 })();
