@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-pa0awEkYl4EFdZFjGDJre8igKqiY+0ci4xv0epgFqpY=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Nn1SGUyQVU08RXo7+JSGNpSRjauLs2N6ObSlkLPMMxw=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -454,7 +454,7 @@ function plot(o) {          // 預先算好三角函數的天體 → 螢幕（OU
   const ux = o.cd * (o.sR * cL - o.cR * sL), uy = o.cd * (o.cR * cL + o.sR * sL);
   scr(ux, uy, o.sd); return uy * cosPhi + o.sd * sinPhi;
 }
-const horizonFade = sn => .4 + .6 * Math.max(0, Math.min(1, (sn + .04) / .08));   // 地平線以下的星淡一些
+const horizonFade = sn => { const u = Math.max(0, Math.min(1, (sn + .1) / .2)); return .72 + .28 * u * u * (3 - 2 * u); };   // 地平線以下的星淡一些：跨過線前後各約 6° 平滑過渡，線以下留約 72%，不讓上下半邊的亮度落差太突兀
 function panBy(dx, dy) {     // 手指往右拖，天球就往右轉（繞相機的 Y 軸）；往下拖則繞 X 軸
   const wx = dy / pxd * rad, wy = dx / pxd * rad, a = Math.hypot(wx, wy); if (a < 1e-9) return;
   vq = qNorm(qMul(qAxis(wx, wy, 0, a), vq));
@@ -588,8 +588,8 @@ function frame(ts) {
   ctx.setLineDash([]);
   /* 地平線：你所在位置看出去、高度為 0 的那一圈；線以下的星會淡一些 */
   ctx.lineJoin = 'round';
-  ctx.globalAlpha = .07; ctx.lineWidth = 5; ctx.strokeStyle = 'rgb(214,206,255)'; trace(240, f => hzU(f * 6.2832, 0));
-  ctx.globalAlpha = .4; ctx.lineWidth = 1.2; trace(240, f => hzU(f * 6.2832, 0));
+  ctx.globalAlpha = .035; ctx.lineWidth = 6; ctx.strokeStyle = 'rgb(214,206,255)'; trace(240, f => hzU(f * 6.2832, 0));
+  ctx.globalAlpha = .2; ctx.lineWidth = 1; trace(240, f => hzU(f * 6.2832, 0));
   ctx.textAlign = 'center'; ctx.font = '11px "Noto Serif TC","Songti TC",serif'; ctx.fillStyle = '#d6dcff';
   if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
   for (let k = 0; k < 8; k++) {   // 每隔 45° 在線的上方寫一次「地平線」，四個方位順便標出方向
@@ -599,7 +599,7 @@ function frame(ts) {
     g = hzU(A - .04, .052); scr(g[0], g[1], g[2]); const ax = OUT.x, ay = OUT.y;
     g = hzU(A + .04, .052); scr(g[0], g[1], g[2]);
     let ang = Math.atan2(OUT.y - ay, OUT.x - ax); if (ang > 1.5708) ang -= 3.1416; else if (ang < -1.5708) ang += 3.1416;
-    ctx.save(); ctx.translate(lx, ly); ctx.rotate(ang); ctx.globalAlpha = .55;
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(ang); ctx.globalAlpha = .38;
     ctx.fillText(k === 0 ? '地平線・正北' : k === 2 ? '地平線・東' : k === 4 ? '地平線・南' : k === 6 ? '地平線・西' : '地平線', 0, 0);
     ctx.restore();
   }
