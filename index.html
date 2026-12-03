@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP：只放行自己、Google 登入元件與 Drive API；內嵌腳本用雜湊鎖定。改了內嵌腳本後請執行 node scripts/update-csp-hash.mjs -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-UU+7LF+yUaUUy3gXspYP89d8LQy3LqWjjP7VrvPb/LE=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-5qmPH9Qs3ObTnaaZqNpyHnamKBj2KQa5jimVISJntMM=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04050d">
@@ -119,12 +119,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   padding:calc(var(--bar) + env(safe-area-inset-top) + 10px) 14px 14px;background:rgba(3,4,12,.3);
   opacity:0;pointer-events:none;transition:opacity .5s ease}
 #story.show{opacity:1;pointer-events:auto}
-#story .card{position:relative;width:min(100%,440px);max-height:calc(100vh - var(--bar) - env(safe-area-inset-top) - 28px);max-height:calc(100dvh - var(--bar) - env(safe-area-inset-top) - 28px);overflow:auto;
-  padding:26px 24px 22px;border-radius:24px;transform:translateY(-10px) scale(.98);transform-origin:top left;transition:transform .6s cubic-bezier(.2,.8,.2,1);
+#story .card{position:relative;width:min(100%,440px);max-height:calc(100vh - var(--bar) - env(safe-area-inset-top) - 28px);max-height:calc(100dvh - var(--bar) - env(safe-area-inset-top) - 28px);overflow:hidden;display:flex;flex-direction:column;
+  border-radius:24px;transform:translateY(-10px) scale(.98);transform-origin:top left;transition:transform .6s cubic-bezier(.2,.8,.2,1);
   background:linear-gradient(160deg,rgba(52,64,140,.44),rgba(14,18,48,.56));
   backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);
   border:1px solid rgba(196,206,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(2,3,10,.5)}
 #story.show .card{transform:none}
+/* 捲動放在內層 .scroll，× 留在不捲動的外層卡片右上角，讀到結尾也看得到 */
+#story .scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:26px 24px 22px}
+#story .close{z-index:1;background:rgba(20,26,66,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #story .tale,#story li{font-family:var(--serif);font-size:14.5px;line-height:1.95;color:#dfe4ff;margin:0}
 #story ul{margin:0;padding:0 0 0 1.2em}
 #story li{margin:2px 0}
@@ -169,13 +172,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .loc{font-size:11.5px;color:var(--faint);margin-top:12px;letter-spacing:.04em;line-height:1.7}
 /* 捲軸：極細、透明軌道，滑桿是一抹淡淡的星光 */
 /* 新版 Chromium 一旦設了標準的 scrollbar-width/color，就會忽略 ::-webkit-scrollbar；所以標準屬性只留給 Firefox */
-@supports not selector(::-webkit-scrollbar){#panel .card,#story .card,.list{scrollbar-width:thin;scrollbar-color:rgba(169,180,255,.28) transparent}}
-#panel .card::-webkit-scrollbar,#story .card::-webkit-scrollbar,.list::-webkit-scrollbar{width:6px;height:6px}
-#panel .card::-webkit-scrollbar-button,#story .card::-webkit-scrollbar-button,.list::-webkit-scrollbar-button{display:none;width:0;height:0}
-#panel .card::-webkit-scrollbar-track,#story .card::-webkit-scrollbar-track,.list::-webkit-scrollbar-track{background:transparent;margin:22px 0}
-#panel .card::-webkit-scrollbar-thumb,#story .card::-webkit-scrollbar-thumb,.list::-webkit-scrollbar-thumb{background:rgba(169,180,255,.24);border-radius:999px;border:1px solid transparent;background-clip:padding-box;transition:background .3s}
-#panel .card::-webkit-scrollbar-thumb:hover,#story .card::-webkit-scrollbar-thumb:hover,.list::-webkit-scrollbar-thumb:hover{background:rgba(200,208,255,.5);background-clip:padding-box}
-#panel .card::-webkit-scrollbar-corner,#story .card::-webkit-scrollbar-corner,.list::-webkit-scrollbar-corner{background:transparent}
+@supports not selector(::-webkit-scrollbar){#panel .card,#story .scroll,.list{scrollbar-width:thin;scrollbar-color:rgba(169,180,255,.28) transparent}}
+#panel .card::-webkit-scrollbar,#story .scroll::-webkit-scrollbar,.list::-webkit-scrollbar{width:6px;height:6px}
+#panel .card::-webkit-scrollbar-button,#story .scroll::-webkit-scrollbar-button,.list::-webkit-scrollbar-button{display:none;width:0;height:0}
+#panel .card::-webkit-scrollbar-track,#story .scroll::-webkit-scrollbar-track,.list::-webkit-scrollbar-track{background:transparent;margin:22px 0}
+#panel .card::-webkit-scrollbar-thumb,#story .scroll::-webkit-scrollbar-thumb,.list::-webkit-scrollbar-thumb{background:rgba(169,180,255,.24);border-radius:999px;border:1px solid transparent;background-clip:padding-box;transition:background .3s}
+#panel .card::-webkit-scrollbar-thumb:hover,#story .scroll::-webkit-scrollbar-thumb:hover,.list::-webkit-scrollbar-thumb:hover{background:rgba(200,208,255,.5);background-clip:padding-box}
+#panel .card::-webkit-scrollbar-corner,#story .scroll::-webkit-scrollbar-corner,.list::-webkit-scrollbar-corner{background:transparent}
 @media (prefers-reduced-motion:reduce){#hint .big,#light,#open.pulse,#brand i{animation:none}}
 </style>
 </head>
@@ -207,6 +210,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" aria-hidden="true" inert>
   <div class="card">
     <button class="close" id="storyClose" type="button" aria-label="關閉">×</button>
+    <div class="scroll">
     <h2 id="storyTitle">靜 謐 星 河</h2>
     <div class="sub">我是這片星河的引路人。不趕時間，先陪你走一小段。</div>
 
@@ -244,6 +248,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     </ul>
 
     <div class="coda">星河陪著你，但有些重量，也值得讓身邊真實的人一起分擔。<br>願你在這裡，慢慢亮起來。</div>
+    </div>
   </div>
 </div>
 <input type="file" id="file" accept="application/json" hidden>
@@ -852,7 +857,7 @@ const closePanel = () => { if (!panel.classList.contains('show')) return; panel.
 $('#open').onclick = openPanel; $('#close').onclick = closePanel;
 // 故事面板是 aria-modal：開著時背景（橫幅、輸入框、撤銷小條）設 inert，焦點不會漏到背後
 const storyBg = ['#bar', '#light', '#toast'].map(s => $(s));
-const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; storyBg.forEach(el => { el.inert = true; }); story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.card').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
+const openStory = () => { if (panel.classList.contains('show') || story.classList.contains('show')) return; storyBg.forEach(el => { el.inert = true; }); story.inert = false; story.classList.add('show'); story.setAttribute('aria-hidden', 'false'); story.querySelector('.scroll').scrollTop = 0; storyClose.focus({ preventScroll: true }); };
 const closeStory = () => { if (!story.classList.contains('show')) return; story.classList.remove('show'); story.setAttribute('aria-hidden', 'true'); story.inert = true; storyBg.forEach(el => { el.inert = false; }); brand.focus({ preventScroll: true }); };
 brand.onclick = openStory; storyClose.onclick = closeStory;
 // 點背景關閉：等到 click 才關，且按下與放開都在背景上。若在 pointerdown 就關，
